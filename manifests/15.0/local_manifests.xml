@@ -25,5 +25,8 @@
 
   <!-- RevampedFMRadio -->
   <project path="packages/apps/RevampedFMRadio" name="android_packages_apps_RevampedFMRadio" remote="25ji" revision="tomfoolery" />
+
+  <remove-project name="hardware_qcom_display" path="hardware/qcom-caf/sm8350/display" />
+  <remove-project name="hardware_qcom_display" path="hardware/qcom-caf/sm8450/display" />
   
 </manifest>

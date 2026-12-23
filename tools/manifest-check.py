@@ -36,6 +36,9 @@ for k in [k for k, p in projects.items() if p["name"] in removed]:
 def url_of(p):
     rn = p.get("remote") or default.get("remote")
     fetch, rrev = remotes[rn]
+    if fetch.startswith(".."):
+        from urllib.parse import urljoin
+        fetch = urljoin(subprocess.check_output(["git", "-C", root, "config", "remote.origin.url"], text=True).strip(), fetch)
     name = p["name"]
     base = fetch if fetch.endswith("/") else fetch + "/"
     return base + name, (p.get("revision") or rrev or default.get("revision"))

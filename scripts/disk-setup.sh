@@ -6,9 +6,9 @@
 set -Eeuo pipefail
 
 MP="${1:-/home/runner/rom}"
-ROOT_RESERVE_MB="${ROOT_RESERVE_MB:-5120}"       # retain 5 GiB on the host filesystem
-MNT_RESERVE_MB="${MNT_RESERVE_MB:-5120}"
-MIN_WORKSPACE_MB="${MIN_WORKSPACE_MB:-117760}" # 115 GiB minimum
+ROOT_RESERVE_MB="${ROOT_RESERVE_MB:-14336}"       # room for disk swap
+MNT_RESERVE_MB="${MNT_RESERVE_MB:-14336}"
+MIN_WORKSPACE_MB="${MIN_WORKSPACE_MB:-102400}" # 100 GiB minimum
 ZRAM_GB="${ZRAM_GB:-16}"
 
 for value in "$ROOT_RESERVE_MB" "$MNT_RESERVE_MB" "$MIN_WORKSPACE_MB" "$ZRAM_GB"; do

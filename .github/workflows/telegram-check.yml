@@ -1,0 +1,30 @@
+name: Check Telegram
+
+# Manual, no ROM build. Builds/caches the Local Bot API server and sends a test message.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - id: bot_api
+        uses: ./.github/actions/bot-api
+      - name: Send test message
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          BOT_API_BIN: ${{ steps.bot_api.outputs.bin }}
+          TELEGRAM_TEST_ONLY: "1"
+        run: |
+          for k in TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID TELEGRAM_API_ID TELEGRAM_API_HASH; do
+            [[ -n "${!k}" ]] || { echo "::error::Missing repository secret $k"; exit 1; }
+          done
+          bash scripts/telegram-upload.sh

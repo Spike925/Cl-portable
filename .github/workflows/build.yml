@@ -1,0 +1,286 @@
+name: Build ROM (blossom)
+run-name: Build ROM for blossom (${{ inputs.variant }})${{ inputs.resume_run_id && format(' (resume {0})', inputs.resume_run_id) || '' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      manifest_branch:
+        description: "Manifest branch/tag override (blank = default from scripts/env.sh)"
+        type: string
+        default: ""
+        required: false
+      variant:
+        description: "Build variant: vanilla, microg or gms (see buildflags.txt)"
+        type: choice
+        options: [vanilla, microg, gms]
+        default: vanilla
+        required: true
+      lunch_target:
+        description: "Full lunch combo override (blank = default from scripts/env.sh)"
+        type: string
+        default: ""
+        required: false
+      build_target:
+        description: "Make target override (blank = default from scripts/env.sh)"
+        type: string
+        default: ""
+        required: false
+      keys_release_tag:
+        description: "Signing: tag of an earlier release whose *-keys.7z to reuse (blank = new keys, or the resumed run's)"
+        type: string
+        default: ""
+        required: false
+      keep_git:
+        description: "Keep .repo project object databases (uses more disk)"
+        type: boolean
+        default: false
+      debug_terminal:
+        description: "Enable private SSH terminal on each stage (requires Tailscale secrets)"
+        type: boolean
+        default: false
+      resume_run_id:
+        description: "Resume: run ID of an earlier Build run whose out-stage-N artifact to continue from (blank = fresh build)"
+        type: string
+        default: ""
+      resume_manifest_run_id:
+        description: "Resume (optional): run ID holding the pinned-manifest artifact, if different from resume_run_id (e.g. when resuming a resumed run)"
+        type: string
+        default: ""
+      resume_from_stage:
+        description: "Resume: N of that run's out-stage-N artifact (last successful stage)"
+        type: string
+        default: "1"
+
+permissions:
+  actions: read
+  contents: write
+  statuses: write
+
+concurrency:
+  group: blossom-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  stage1:
+    uses: ./.github/workflows/stage.yml
+    with:
+      stage: 1
+      manifest_branch: ${{ inputs.manifest_branch }}
+      lunch_target: ${{ inputs.lunch_target }}
+      build_target: ${{ inputs.build_target }}
+      variant: ${{ inputs.variant }}
+      keys_release_tag: ${{ inputs.keys_release_tag }}
+      keep_git: ${{ inputs.keep_git }}
+      debug_terminal: ${{ inputs.debug_terminal }}
+      resume_run_id: ${{ inputs.resume_run_id }}
+      resume_from_stage: ${{ inputs.resume_from_stage }}
+      resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
+    secrets:
+      TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
+      TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+      CI_SSH_PUBLIC_KEY: ${{ secrets.CI_SSH_PUBLIC_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+      SF_USER: ${{ secrets.SF_USER }}
+      SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+  stage2:
+    needs: stage1
+    if: needs.stage1.outputs.done != 'true'
+    uses: ./.github/workflows/stage.yml
+    with:
+      stage: 2
+      manifest_branch: ${{ inputs.manifest_branch }}
+      lunch_target: ${{ inputs.lunch_target }}
+      build_target: ${{ inputs.build_target }}
+      variant: ${{ inputs.variant }}
+      keys_release_tag: ${{ inputs.keys_release_tag }}
+      keep_git: ${{ inputs.keep_git }}
+      debug_terminal: ${{ inputs.debug_terminal }}
+      resume_run_id: ${{ inputs.resume_run_id }}
+      resume_from_stage: ${{ inputs.resume_from_stage }}
+      resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
+    secrets:
+      TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
+      TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+      CI_SSH_PUBLIC_KEY: ${{ secrets.CI_SSH_PUBLIC_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+      SF_USER: ${{ secrets.SF_USER }}
+      SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+  stage3:
+    needs: stage2
+    if: needs.stage2.outputs.done != 'true'
+    uses: ./.github/workflows/stage.yml
+    with:
+      stage: 3
+      manifest_branch: ${{ inputs.manifest_branch }}
+      lunch_target: ${{ inputs.lunch_target }}
+      build_target: ${{ inputs.build_target }}
+      variant: ${{ inputs.variant }}
+      keys_release_tag: ${{ inputs.keys_release_tag }}
+      keep_git: ${{ inputs.keep_git }}
+      debug_terminal: ${{ inputs.debug_terminal }}
+      resume_run_id: ${{ inputs.resume_run_id }}
+      resume_from_stage: ${{ inputs.resume_from_stage }}
+      resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
+    secrets:
+      TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
+      TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+      CI_SSH_PUBLIC_KEY: ${{ secrets.CI_SSH_PUBLIC_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+      SF_USER: ${{ secrets.SF_USER }}
+      SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+  stage4:
+    needs: stage3
+    if: needs.stage3.outputs.done != 'true'
+    uses: ./.github/workflows/stage.yml
+    with:
+      stage: 4
+      manifest_branch: ${{ inputs.manifest_branch }}
+      lunch_target: ${{ inputs.lunch_target }}
+      build_target: ${{ inputs.build_target }}
+      variant: ${{ inputs.variant }}
+      keys_release_tag: ${{ inputs.keys_release_tag }}
+      keep_git: ${{ inputs.keep_git }}
+      debug_terminal: ${{ inputs.debug_terminal }}
+      resume_run_id: ${{ inputs.resume_run_id }}
+      resume_from_stage: ${{ inputs.resume_from_stage }}
+      resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
+    secrets:
+      TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
+      TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+      CI_SSH_PUBLIC_KEY: ${{ secrets.CI_SSH_PUBLIC_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+      SF_USER: ${{ secrets.SF_USER }}
+      SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+  stage5:
+    needs: stage4
+    if: needs.stage4.outputs.done != 'true'
+    uses: ./.github/workflows/stage.yml
+    with:
+      stage: 5
+      manifest_branch: ${{ inputs.manifest_branch }}
+      lunch_target: ${{ inputs.lunch_target }}
+      build_target: ${{ inputs.build_target }}
+      variant: ${{ inputs.variant }}
+      keys_release_tag: ${{ inputs.keys_release_tag }}
+      keep_git: ${{ inputs.keep_git }}
+      debug_terminal: ${{ inputs.debug_terminal }}
+      resume_run_id: ${{ inputs.resume_run_id }}
+      resume_from_stage: ${{ inputs.resume_from_stage }}
+      resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
+    secrets:
+      TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
+      TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+      CI_SSH_PUBLIC_KEY: ${{ secrets.CI_SSH_PUBLIC_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+      SF_USER: ${{ secrets.SF_USER }}
+      SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+  stage6:
+    needs: stage5
+    if: needs.stage5.outputs.done != 'true'
+    uses: ./.github/workflows/stage.yml
+    with:
+      stage: 6
+      manifest_branch: ${{ inputs.manifest_branch }}
+      lunch_target: ${{ inputs.lunch_target }}
+      build_target: ${{ inputs.build_target }}
+      variant: ${{ inputs.variant }}
+      keys_release_tag: ${{ inputs.keys_release_tag }}
+      keep_git: ${{ inputs.keep_git }}
+      debug_terminal: ${{ inputs.debug_terminal }}
+      resume_run_id: ${{ inputs.resume_run_id }}
+      resume_from_stage: ${{ inputs.resume_from_stage }}
+      resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
+    secrets:
+      TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
+      TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+      CI_SSH_PUBLIC_KEY: ${{ secrets.CI_SSH_PUBLIC_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+      SF_USER: ${{ secrets.SF_USER }}
+      SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+  stage7:
+    needs: stage6
+    if: needs.stage6.outputs.done != 'true'
+    uses: ./.github/workflows/stage.yml
+    with:
+      stage: 7
+      manifest_branch: ${{ inputs.manifest_branch }}
+      lunch_target: ${{ inputs.lunch_target }}
+      build_target: ${{ inputs.build_target }}
+      variant: ${{ inputs.variant }}
+      keys_release_tag: ${{ inputs.keys_release_tag }}
+      keep_git: ${{ inputs.keep_git }}
+      debug_terminal: ${{ inputs.debug_terminal }}
+      resume_run_id: ${{ inputs.resume_run_id }}
+      resume_from_stage: ${{ inputs.resume_from_stage }}
+      resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
+    secrets:
+      TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
+      TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+      CI_SSH_PUBLIC_KEY: ${{ secrets.CI_SSH_PUBLIC_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+      SF_USER: ${{ secrets.SF_USER }}
+      SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+  stage8:
+    needs: stage7
+    if: needs.stage7.outputs.done != 'true'
+    uses: ./.github/workflows/stage.yml
+    with:
+      stage: 8
+      manifest_branch: ${{ inputs.manifest_branch }}
+      lunch_target: ${{ inputs.lunch_target }}
+      build_target: ${{ inputs.build_target }}
+      variant: ${{ inputs.variant }}
+      keys_release_tag: ${{ inputs.keys_release_tag }}
+      keep_git: ${{ inputs.keep_git }}
+      debug_terminal: ${{ inputs.debug_terminal }}
+      resume_run_id: ${{ inputs.resume_run_id }}
+      resume_from_stage: ${{ inputs.resume_from_stage }}
+      resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
+    secrets:
+      TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
+      TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+      CI_SSH_PUBLIC_KEY: ${{ secrets.CI_SSH_PUBLIC_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+      SF_USER: ${{ secrets.SF_USER }}
+      SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+
+  incomplete:
+    needs: stage8
+    if: needs.stage8.result == 'success' && needs.stage8.outputs.done != 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo "::error::The ROM did not finish within 8 build stages. The final out/ artifact is available as out-stage-8."
+          exit 1

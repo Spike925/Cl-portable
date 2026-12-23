@@ -1,0 +1,24 @@
+name: Local Bot API server
+description: Restore the telegram-bot-api binary from cache, or build it from the official source.
+outputs:
+  bin:
+    description: Path to the telegram-bot-api binary
+    value: ${{ runner.temp }}/bot-api/telegram-bot-api
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ runner.temp }}/bot-api
+        key: bot-api-ubuntu24.04-5df614c91dab8662cfbb24a501ec89949fdcfebb
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        BOT_API_REF: 5df614c91dab8662cfbb24a501ec89949fdcfebb
+      run: bash "$GITHUB_ACTION_PATH/../../../scripts/build-bot-api.sh" "$RUNNER_TEMP/bot-api"
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ runner.temp }}/bot-api
+        key: bot-api-ubuntu24.04-5df614c91dab8662cfbb24a501ec89949fdcfebb

@@ -18,6 +18,12 @@ ROM_LUNCH_TARGET="lineage_blossom-ap2a-userdebug"
 ROM_BUILD_TARGET="evolution"
 ROM_RELEASE_PREFIX="evolutionx-android14-blossom"
 ROM_VENDOR_DIR="vendor/lineage"
+ROM_BUILD_USERNAME="Spike925"
+ROM_BUILD_HOSTNAME="blossom-ci"
+ROM_ROOMSERVICE=""
+ROM_KEYS_REPO=""
+ROM_KEYS_DIR="vendor/lineage-priv/keys"
+ROM_EXPORTS=""
 # ===========================================================================
 
 export ROM_NAME ROM_RELEASE_PREFIX ROM_ROOMSERVICE ROM_VENDOR_DIR ROM_KEYS_REPO ROM_KEYS_DIR

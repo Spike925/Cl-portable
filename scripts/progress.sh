@@ -36,7 +36,7 @@ loop() {
     y=$(sed -E 's/.* ([0-9]+)\/([0-9]+)\].*/\2/' <<<"$line")
     pct=$(( x * 100 / (y > 0 ? y : 1) ))
     all=$(( (prev + x) * 100 / (prev + y > 0 ? prev + y : 1) ))
-    avail=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
+    avail=$(df -BG --output=avail "$ROM_ROOT" | tail -1 | tr -dc '0-9')
     mem=$(awk '/MemAvailable/ {printf "%.1f", $2/1048576}' /proc/meminfo)
     el=$(( ($(date +%s) - start) / 60 ))
     post pending "${x}/${y} (${pct}% of this stage, ~${all}% overall) ${el}min, disk ${avail}G free, mem ${mem}G free"

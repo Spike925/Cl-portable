@@ -29,4 +29,7 @@
   <remove-project name="hardware_qcom_display" path="hardware/qcom-caf/sm8350/display" />
   <remove-project name="hardware_qcom_display" path="hardware/qcom-caf/sm8450/display" />
   
+  <!-- LineageOS compat libs: the Evolution X copy lacks modules this device needs -->
+  <remove-project name="hardware_lineage_compat" />
+  <project path="hardware/lineage/compat" name="LineageOS/android_hardware_lineage_compat" remote="github" revision="lineage-21.0" />
 </manifest>

@@ -10,26 +10,14 @@ export ROM_VERSION="${ROM_VERSION:-15.0}"
 export DEVICE="${DEVICE:-blossom}"
 
 # ============================ EDIT FOR YOUR ROM ============================
-# One ROM per branch: copy this template branch, then edit this block.
-ROM_NAME="MyROM"                                   # shown in logs and release titles
-ROM_MANIFEST_URL="https://github.com/example/manifest.git"
-ROM_BRANCH="main"                                  # manifest branch or refs/tags/...
-ROM_PRODUCT="myrom_blossom"                        # product name from the device tree
-ROM_LUNCH_TARGET="myrom_blossom-bp1a-userdebug"    # exact lunch combo
-ROM_BUILD_TARGET="bacon"                           # make target (bacon, ...)
-ROM_RELEASE_PREFIX="myrom-android15-blossom"
-ROM_BUILD_USERNAME="ci"
-ROM_BUILD_HOSTNAME="blossom-ci"
-# Path of the ROM's roomservice script, or "" when the local manifest lists everything.
-ROM_ROOMSERVICE=""
-ROM_VENDOR_DIR="vendor/myrom"                      # holds build/ and config/ (clang pruning)
-# Release signing (optional): the maintainer's key-generator repo, cloned into ROM_KEYS_DIR and run
-# (venv + gen_keys.py). Needs the KEYS_PASSPHRASE repository secret. Leave ROM_KEYS_REPO empty
-# to build with the default test keys.
-ROM_KEYS_REPO=""
-ROM_KEYS_DIR="vendor/lineage-priv/keys"
-# Extra exports as "KEY=value KEY2=value" (a caller's value wins), e.g. a build variant.
-ROM_EXPORTS=""
+ROM_NAME="EvolutionX"
+ROM_MANIFEST_URL="https://github.com/Evolution-X/manifest"
+ROM_BRANCH="udc"
+ROM_PRODUCT="lineage_blossom"
+ROM_LUNCH_TARGET="lineage_blossom-ap2a-userdebug"
+ROM_BUILD_TARGET="evolution"
+ROM_RELEASE_PREFIX="evolutionx-android14-blossom"
+ROM_VENDOR_DIR="vendor/lineage"
 # ===========================================================================
 
 export ROM_NAME ROM_RELEASE_PREFIX ROM_ROOMSERVICE ROM_VENDOR_DIR ROM_KEYS_REPO ROM_KEYS_DIR

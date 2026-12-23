@@ -32,13 +32,17 @@ jobs:
       - name: Watch
         shell: bash
         run: |
-          set -uo pipefail
-          tg() { # tg <method> <text> [message_id]
+          set +e -uo pipefail
+          tg() { # tg <method> <html> [message_id]
             curl -sS -m 30 "https://api.telegram.org/bot$TG_TOKEN/$1" \
-              --data-urlencode "chat_id=$TG_CHAT" --data-urlencode "text=$2" ${3:+--data-urlencode "message_id=$3"}
+              --data-urlencode "chat_id=$TG_CHAT" --data-urlencode "text=$2" \
+              -d parse_mode=HTML -d disable_web_page_preview=true \
+              ${URL:+--data-urlencode "reply_markup={\"inline_keyboard\":[[{\"text\":\"🔗 Open build log\",\"url\":\"$URL\"}]]}"} \
+              ${3:+--data-urlencode "message_id=$3"}
           }
-          bar() { local i out=""; for ((i = 0; i < 20; i++)); do (( i < $1 / 5 )) && out+="█" || out+="░"; done; echo "$out"; }
-
+          esc() { sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' <<<"$1"; }
+          bar() { local i out=""; for ((i = 0; i < 16; i++)); do (( i < $1 * 16 / 100 )) && out+="▰" || out+="▱"; done; echo "$out"; }
+          since() { local s=$(( $(date +%s) - $(date -d "$1" +%s) )); echo "$(( s / 3600 ))h $(( s % 3600 / 60 ))m"; }
           if [[ -z "$RUN" ]]; then
             RUN=$(gh api "repos/$GH_REPO/actions/workflows/build.yml/runs?per_page=10" \
               --jq '[.workflow_runs[] | select(.status != "completed")][0].id // empty')
@@ -46,9 +50,10 @@ jobs:
           [[ -n "$RUN" ]] || { echo "::error::No running build found"; exit 1; }
           SHA=$(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq .head_sha) || exit 1
           URL="https://github.com/$GH_REPO/actions/runs/$RUN"
+          STARTED=$(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq .run_started_at)
 
           if [[ -z "$MSG" ]]; then
-            resp=$(tg sendMessage "👀 Watching build $URL")
+            resp=$(tg sendMessage "👀 <b>Watching your ROM build…</b>")
             MSG=$(jq -r '.result.message_id // empty' <<<"$resp")
             [[ -n "$MSG" ]] || { echo "::error::Telegram: $(jq -r .description <<<"$resp")"; exit 1; }
           fi
@@ -58,13 +63,18 @@ jobs:
             read -r status result < <(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq '"\(.status) \(.conclusion)"')
             if [[ "${status:-}" == completed ]]; then
               if [[ "$result" == success ]]; then
-                tg sendMessage "✅ Build finished successfully. $URL" >/dev/null
+                tg sendMessage "✅ <b>ROM BUILD COMPLETE</b> 🎉
+
+          ⏱ Total time: $(since "$STARTED")
+          📦 Check GitHub Releases" >/dev/null
               else
                 failed=$(gh api "repos/$GH_REPO/actions/runs/$RUN/jobs?per_page=100" \
                   --jq '[.jobs[] | select(.conclusion == "failure") | .name + " at step: " + ([.steps[] | select(.conclusion == "failure") | .name] | join(", "))] | join("\n")')
-                tg sendMessage "❌ Build $result (run $RUN)
-          $failed
-          $URL" >/dev/null
+                tg sendMessage "❌ <b>BUILD ${result^^}</b>
+
+          💥 <code>$(esc "${failed:-no failed step reported}")</code>
+          ⏱ After: $(since "$STARTED")
+          🆔 Run ID: <code>$RUN</code>" >/dev/null
               fi
               exit 0
             fi
@@ -74,18 +84,30 @@ jobs:
             desc=$(gh api "repos/$GH_REPO/commits/$SHA/statuses?per_page=100" \
               --jq "[.[] | select((.target_url // \"\") | endswith(\"/runs/$RUN\")) | select(.context | startswith(\"build/stage\"))][0] | if . == null then \"\" else .context + \": \" + .description end")
             pct=$(grep -oE '~[0-9]+% overall' <<<"$desc" | grep -oE '[0-9]+')
-            text="🔨 Build $RUN
-          Now: ${job:-unknown}"
+            stage=$(grep -oE 'stage[0-9]+' <<<"$job" | grep -oE '[0-9]+')
+            text="🔨 <b>Building your ROM</b>
+
+          📍 Stage <b>${stage:-?}</b> of 8
+          ⚙️ $(esc "${job#* — }")
+          "
             if [[ -n "$pct" ]]; then
               text+="
-          $(bar "$pct") ~$pct%
-          $desc"
+          <code>$(bar "$pct")</code> <b>~$pct%</b>
+          "
+              n=$(grep -oE '[0-9]+/[0-9]+' <<<"$desc" | head -1)
+              disk=$(grep -oE 'disk [0-9]+G' <<<"$desc" | grep -oE '[0-9]+G')
+              mem=$(grep -oE 'mem [0-9.]+G' <<<"$desc" | grep -oE '[0-9.]+G')
+              text+="🧱 Steps this stage: $n
+          💾 Disk free: $disk   🧠 RAM free: $mem
+          "
             else
               text+="
-          No compile percentage yet."
+          ⏳ Preparing, no percentage yet
+          "
             fi
             text+="
-          Updated $(TZ=Asia/Kolkata date '+%H:%M IST')"
+          ⏱ Running: $(since "$STARTED")
+          🕒 Updated: $(TZ=Asia/Kolkata date '+%H:%M IST')"
             tg editMessageText "$text" "$MSG" >/dev/null || true
             sleep 180
           done

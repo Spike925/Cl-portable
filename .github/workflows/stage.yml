@@ -82,6 +82,15 @@ jobs:
         with:
           path: blossom-ci
 
+      - name: Checkout AOSP Tracker
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          repository: ShivaOPP/aosp-tracker
+          ref: 4b014bdc36f83eb09dca97088dd7a43944ba3f4c
+          path: aosp-tracker
+          persist-credentials: false
+
       - name: Free runner space
         run: blossom-ci/scripts/free-space.sh
 
@@ -289,11 +298,14 @@ jobs:
       - name: Build with stage deadline
         env:
           RBE_API_KEY: ${{ inputs.use_rbe && secrets.RBE_API_KEY || '' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          AOSP_TRACKER_DIR: ${{ github.workspace }}/aosp-tracker
         run: |
           DEADLINE=$(( JOB_START + ${{ inputs.build_minutes }} * 60 ))
           RESUMED=0
           [[ "${{ steps.meta.outputs.resume }}" == 1 ]] && RESUMED=1
-          blossom-ci/scripts/build-stage.sh "$DEADLINE" "$RESUMED" "$BUILD_TARGET"
+          blossom-ci/scripts/run-tracked-build-stage.sh "$DEADLINE" "$RESUMED" "$BUILD_TARGET"
 
       - name: Record stage result
         id: result

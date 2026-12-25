@@ -17,7 +17,7 @@ shutil.copyfile(pinned, src / ".repo" / "build-manifest-pinned.xml")
 
 old = "python3 .repo/repo/repo manifest -o - -r"
 new = "cat .repo/build-manifest-pinned.xml"
-files = [p for p in src.glob("vendor/*/build/tasks/build-manifest_xml.mk")]
+files = [p for p in src.glob("vendor/*/build/tasks/build-manifest_xml.mk")] + list(src.glob("vendor/lineage/config/Android.mk"))
 if not files:
     print("[fixups] no build-manifest_xml.mk in this ROM, skipping"); raise SystemExit(0)
 for f in files:

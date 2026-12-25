@@ -315,6 +315,15 @@ jobs:
           if [[ "$S" == done ]]; then echo "done=true" >> "$GITHUB_OUTPUT"; else echo "done=false" >> "$GITHUB_OUTPUT"; fi
           echo "### Stage $STAGE: $S" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Upload filtered RBE summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rbe-summary-stage-${{ inputs.stage }}
+          path: /home/runner/rom/diagnostics/rbe-summary.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Upload build error logs
         if: steps.result.outputs.status == 'failed' || failure()
         uses: actions/upload-artifact@v7

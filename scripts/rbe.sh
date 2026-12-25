@@ -65,6 +65,15 @@ rbe_setup() {
 rbe_cleanup() {
   _rbe_key=""
   if [[ -n "${RBE_cfg:-}" ]]; then
+    local metrics_file="${RBE_output_dir:-$ROM_ROOT/rbe-logs}/rbe_metrics.txt"
+    local summary_file="$ROM_ROOT/diagnostics/rbe-summary.txt"
+    mkdir -p "$(dirname "$summary_file")"
+    if python3 "$REPO_DIR/scripts/rbe-summary.py" "$metrics_file" "$summary_file"; then
+      echo "[rbe] filtered action summary:"
+      cat "$summary_file"
+    else
+      echo "[rbe] could not create a filtered metrics summary"
+    fi
     rm -f "$RBE_cfg"
     rm -rf "$ROM_ROOT/rbe-logs"
   fi

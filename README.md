@@ -33,6 +33,8 @@ Fixes to the CI itself (resume logic, keep-going builds, packing `out/` on failu
 
 Add the BuildBuddy key as the `RBE_API_KEY` Actions secret. Build ROM enables RBE by default. If the ROM manifest did not sync `prebuilts/remoteexecution-client/live`, the stage fetches the matching AOSP reclient release for Android 13–17 into the source tree. Set the optional repository Actions variable `RBE_CLIENT_REF` only when you need to pin a specific AOSP tag. If version detection or the fetch fails, the build logs a warning and continues locally.
 
+Each RBE-enabled build stage prints and uploads a filtered `rbe-summary-stage-N` artifact with aggregate action statuses and cache-hit counts. Raw reclient logs and flags are not included.
+
 ## AOSP Tracker
 
 Each build stage runs the pinned AOSP Tracker daemon beside the local Soong build, so it can read `out/build_progress.pb`. It uses the `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` Actions secrets, and does not poll Telegram commands or install a systemd service. Stage timeouts are reported as resumable stage boundaries; the existing workflow handles release and upload messages.

@@ -2,7 +2,7 @@
 # Read-only system dashboard on the runner's Tailscale address. First choice: the static Rust sys-hud (ttyd, read-only).
 # Fallback: btop on top with disk/swap/memory details below, in the browser via ttyd + tmux. on the runner's Tailscale interface only.
 # Started when debug_terminal=true. Never fails the job. Open http://<tailscale-ip>:61208 from a device on the tailnet
-# (the tailnet ACL must allow your user to reach tag:ci on tcp/61208).
+# (the tailnet ACL must allow your user to reach tag:github-runner on tcp/61208).
 set -uo pipefail
 PORT="${DASHBOARD_PORT:-61208}"
 log() { echo "[dashboard] $*"; }

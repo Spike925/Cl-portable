@@ -3,7 +3,7 @@
 # on the runner's Tailscale address, port 61209 (read-only). Started by start-dashboard.sh when
 # debug_terminal=true. Never fails the job.
 #   SSH:     type `hud`
-#   browser: http://<tailscale-ip>:61209   (the tailnet ACL must allow tcp/61209 to tag:ci)
+#   browser: http://<tailscale-ip>:61209   (the tailnet ACL must allow tcp/61209 to tag:github-runner)
 set -uo pipefail
 HUD_PORT="${HUD_PORT:-61209}"
 log() { echo "[hud] $*"; }

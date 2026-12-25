@@ -140,7 +140,7 @@ jobs:
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:ci
+          tags: tag:github-runner
           hostname: blossom-${{ github.run_id }}-s${{ inputs.stage }}
 
       - name: Check coordinator Tailscale connection
@@ -597,7 +597,7 @@ jobs:
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:ci
+          tags: tag:github-runner
           hostname: blossom-${{ github.run_id }}-s${{ inputs.stage }}-n${{ matrix.node }}
 
       - name: Check Tailscale connection

@@ -64,6 +64,7 @@ jobs:
       STAGE: ${{ inputs.stage }}
       GH_TOKEN: ${{ github.token }}
       RBE_CLIENT_REF: ${{ vars.RBE_CLIENT_REF }}
+      NINJA_HIGHMEM_NUM_JOBS: "1"
 
     steps:
       - name: Record job start
@@ -267,7 +268,7 @@ jobs:
         run: blossom-ci/scripts/prune.sh
 
       - name: Enable disk swap after source sync
-        run: bash blossom-ci/scripts/enable-swap.sh 11
+        run: bash blossom-ci/scripts/enable-swap.sh 16
 
       - name: Package Clang toolchain for distributed workers
         id: distcc_pack

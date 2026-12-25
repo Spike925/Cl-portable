@@ -11,6 +11,7 @@ BUILD_HOSTNAME=blossom-ci
 # LUNCH_TARGET=myrom_blossom-bp1a-userdebug
 
 [vanilla]
+WITH_GMS=false
 
 [microg]
 # BLISS_BUILD_VARIANT=microg

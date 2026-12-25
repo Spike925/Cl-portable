@@ -10,9 +10,9 @@ on:
         default: ""
         required: false
       variant:
-        description: "Build variant: vanilla, microg or gms (see buildflags.txt)"
+        description: "Build variant (vanilla only)"
         type: choice
-        options: [vanilla, microg, gms]
+        options: [vanilla]
         default: vanilla
         required: true
       lunch_target:
@@ -53,7 +53,7 @@ on:
       use_rbe:
         description: "Remote build (BuildBuddy) to compile faster"
         type: boolean
-        default: false
+        default: true
 
 permissions:
   actions: read

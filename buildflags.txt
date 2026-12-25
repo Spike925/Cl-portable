@@ -1,6 +1,5 @@
 # Build flags, one KEY=VALUE per line, exported before lunch and the build.
-# [all] applies to every build; [vanilla] / [microg] / [gms] are added on top of it for the
-# "variant" you pick when starting the workflow. Later lines win; flavor beats [all].
+# [all] applies to every build; [vanilla] is added on top for the selected workflow flavor.
 # A value you set in the workflow inputs (lunch_target, build_target) always wins over this file.
 # TEMPLATE: replace with your ROM's flags. Examples (Bliss-style) are commented out.
 
@@ -12,6 +11,7 @@ BUILD_HOSTNAME=blossom-ci
 
 [vanilla]
 WITH_GMS=false
+<<<<<<< HEAD
 
 [microg]
 # BLISS_BUILD_VARIANT=microg
@@ -20,3 +20,5 @@ WITH_GMS=false
 WITH_GMS=true
 # BLISS_BUILD_VARIANT=gapps
 # GAPPS_ARCH=arm64
+=======
+>>>>>>> e51ab77 (fixed rbe)

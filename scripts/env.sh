@@ -27,7 +27,7 @@ ROM_EXPORTS=""
 # ===========================================================================
 
 export ROM_NAME ROM_RELEASE_PREFIX ROM_ROOMSERVICE ROM_VENDOR_DIR ROM_KEYS_REPO ROM_KEYS_DIR
-# Build flavor: vanilla | microg | gms (workflow input). buildflags.txt maps it to the
+# Build flavor: vanilla only. buildflags.txt maps it to the
 # ROM's variables and may set LUNCH_TARGET / BUILD_TARGET (workflow inputs win).
 export BUILD_FLAVOR="${BUILD_FLAVOR:-vanilla}"
 source "${REPO_DIR}/scripts/buildflags.sh" || return 1
@@ -36,7 +36,7 @@ export MANIFEST_BRANCH="${MANIFEST_BRANCH:-$ROM_BRANCH}"
 export LUNCH_TARGET="${LUNCH_TARGET:-$ROM_LUNCH_TARGET}"
 export BUILD_TARGET="${BUILD_TARGET:-$ROM_BUILD_TARGET}"
 export VARIANT="${VARIANT:-userdebug}"
-# Extra per-ROM exports, e.g. BLISS_BUILD_VARIANT=vanilla (a caller's value wins).
+# Extra per-ROM exports; a caller's value wins.
 for kv in ${ROM_EXPORTS:-}; do
   k="${kv%%=*}"; v="${kv#*=}"
   [[ -n "${!k:-}" ]] || export "$k=$v"

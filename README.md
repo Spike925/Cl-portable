@@ -29,6 +29,10 @@ Workflow inputs for manifest branch, lunch combo and make target are optional ov
 
 Fixes to the CI itself (resume logic, keep-going builds, packing `out/` on failure) belong on `main`; merge `main` into the ROM branches afterwards.
 
+## Remote build execution (RBE)
+
+Add the BuildBuddy key as the `RBE_API_KEY` Actions secret. Build ROM enables RBE by default. If the ROM manifest did not sync `prebuilts/remoteexecution-client/live`, the stage fetches the matching AOSP reclient release for Android 13–17 into the source tree. Set the optional repository Actions variable `RBE_CLIENT_REF` only when you need to pin a specific AOSP tag. If version detection or the fetch fails, the build logs a warning and continues locally.
+
 ## Why the stages work
 
 Each GitHub-hosted runner is temporary. A later stage re-syncs the exact commits recorded in `pinned.xml`, restores the previous `out/`, sets source mtimes to a fixed old timestamp and continues the same make target. `out/` is compressed with zstd and split into 1.9 GB chunks for artifact upload (3-day retention). A failed or timed-out stage also uploads `out/`, so a resume run can continue from it (`resume_run_id`, `resume_from_stage`, `resume_manifest_run_id`).

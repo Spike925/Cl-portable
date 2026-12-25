@@ -16,9 +16,26 @@ rbe_setup() {
     return 0
   fi
   if [[ ! -x "$dir/bootstrap" || ! -x "$dir/reproxy" || ! -x "$dir/rewrapper" ]]; then
-    echo "::warning::[rbe] reclient not found in $dir, building locally"
-    _rbe_key=""
-    return 0
+    local android_version="${RBE_ANDROID_VERSION:-${PLATFORM_VERSION:-}}" android_sdk=""
+    if [[ ! "$android_version" =~ ^(13|14|15|16|17)(\.|$) ]] && declare -F get_build_var >/dev/null; then
+      android_version="$(get_build_var PLATFORM_VERSION 2>/dev/null || true)"
+      if [[ ! "$android_version" =~ ^(13|14|15|16|17)(\.|$) ]]; then
+        android_sdk="$(get_build_var PLATFORM_SDK_VERSION 2>/dev/null || true)"
+        case "$android_sdk" in
+          33) android_version=13 ;;
+          34) android_version=14 ;;
+          35) android_version=15 ;;
+          36) android_version=16 ;;
+          37) android_version=17 ;;
+        esac
+      fi
+    fi
+    android_version="${android_version%%.*}"
+    if ! "$REPO_DIR/scripts/ensure-rbe-client.sh" "$android_version"; then
+      echo "::warning::[rbe] reclient unavailable; building locally"
+      _rbe_key=""
+      return 0
+    fi
   fi
 
   export RBE_cfg="$ROM_ROOT/rbe.cfg"

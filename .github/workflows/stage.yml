@@ -62,6 +62,7 @@ jobs:
       KEEP_GIT: ${{ inputs.keep_git && '1' || '0' }}
       STAGE: ${{ inputs.stage }}
       GH_TOKEN: ${{ github.token }}
+      RBE_CLIENT_REF: ${{ vars.RBE_CLIENT_REF }}
 
     steps:
       - name: Record job start

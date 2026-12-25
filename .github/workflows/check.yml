@@ -16,9 +16,9 @@ on:
         default: ""
         required: false
       variant:
-        description: "Build variant to check"
+        description: "Build variant (vanilla only)"
         type: choice
-        options: [vanilla, microg, gms]
+        options: [vanilla]
         default: vanilla
         required: false
       lunch_target:

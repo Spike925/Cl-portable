@@ -4,7 +4,7 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 sudo apt-get update -qq
 sudo apt-get install -y -qq --no-install-recommends \
-  bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+  bc bison build-essential ccache curl distcc flex g++-multilib gcc-multilib \
   git git-lfs gnupg gperf imagemagick lib32readline-dev lib32z1-dev \
   libelf-dev lz4 libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop \
   pngcrush rsync schedtool squashfs-tools xsltproc zip unzip zlib1g-dev \

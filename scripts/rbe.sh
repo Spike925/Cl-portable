@@ -10,6 +10,15 @@ _rbe_key="${RBE_API_KEY:-}"
 unset RBE_API_KEY
 
 rbe_setup() {
+  if [[ "${DISTCC_ACTIVE:-0}" == 1 ]]; then
+    # Android's core/rbe.mk appends rewrapper after CC_WRAPPER whenever USE_RBE
+    # is enabled. That would send rewrapper itself to distccd, so let distcc own
+    # all C/C++ commands for this run and use local execution for the other tools.
+    _rbe_key=""
+    unset USE_RBE
+    echo "[rbe] off for this build: distributed distcc pool owns C/C++ compilation"
+    return 0
+  fi
   local dir="prebuilts/remoteexecution-client/live" t
   if [[ -z "$_rbe_key" ]]; then
     echo "[rbe] off"

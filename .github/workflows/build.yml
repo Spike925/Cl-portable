@@ -51,7 +51,11 @@ on:
         type: string
         default: "1"
       use_rbe:
-        description: "Remote build (BuildBuddy) to compile faster"
+        description: "Use BuildBuddy RBE when distributed compilation is disabled"
+        type: boolean
+        default: true
+      distributed_compile:
+        description: "Use 10 C/C++ worker runners with the main runner coordinating one ROM build; requires Tailscale OAuth secrets and disables BuildBuddy RBE for this run"
         type: boolean
         default: true
 
@@ -80,6 +84,7 @@ jobs:
       resume_from_stage: ${{ inputs.resume_from_stage }}
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
       use_rbe: ${{ inputs.use_rbe }}
+      distributed_compile: ${{ inputs.distributed_compile }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -109,6 +114,7 @@ jobs:
       resume_from_stage: ${{ inputs.resume_from_stage }}
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
       use_rbe: ${{ inputs.use_rbe }}
+      distributed_compile: ${{ inputs.distributed_compile }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -138,6 +144,7 @@ jobs:
       resume_from_stage: ${{ inputs.resume_from_stage }}
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
       use_rbe: ${{ inputs.use_rbe }}
+      distributed_compile: ${{ inputs.distributed_compile }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -167,6 +174,7 @@ jobs:
       resume_from_stage: ${{ inputs.resume_from_stage }}
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
       use_rbe: ${{ inputs.use_rbe }}
+      distributed_compile: ${{ inputs.distributed_compile }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -196,6 +204,7 @@ jobs:
       resume_from_stage: ${{ inputs.resume_from_stage }}
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
       use_rbe: ${{ inputs.use_rbe }}
+      distributed_compile: ${{ inputs.distributed_compile }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -225,6 +234,7 @@ jobs:
       resume_from_stage: ${{ inputs.resume_from_stage }}
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
       use_rbe: ${{ inputs.use_rbe }}
+      distributed_compile: ${{ inputs.distributed_compile }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -254,6 +264,7 @@ jobs:
       resume_from_stage: ${{ inputs.resume_from_stage }}
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
       use_rbe: ${{ inputs.use_rbe }}
+      distributed_compile: ${{ inputs.distributed_compile }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -283,6 +294,7 @@ jobs:
       resume_from_stage: ${{ inputs.resume_from_stage }}
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
       use_rbe: ${{ inputs.use_rbe }}
+      distributed_compile: ${{ inputs.distributed_compile }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}

@@ -16,6 +16,7 @@ on:
       resume_from_stage: { type: string, required: false, default: "1" }
       resume_manifest_run_id: { type: string, required: false, default: "" }
       use_rbe: { type: boolean, required: false, default: false }
+      distributed_compile: { type: boolean, required: false, default: false }
     secrets:
       KEYS_PASSPHRASE:
         required: false
@@ -107,6 +108,20 @@ jobs:
         continue-on-error: true
         uses: ./blossom-ci/.github/actions/bot-api
 
+      - name: Check distributed compile network configuration
+        id: distcc_config
+        if: inputs.distributed_compile
+        env:
+          TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+        run: |
+          if [[ -n "$TS_OAUTH_CLIENT_ID" && -n "$TS_OAUTH_SECRET" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::[distcc] Tailscale OAuth secrets are missing; compile workers will be skipped"
+          fi
+
       - name: Validate private terminal configuration
         if: inputs.debug_terminal
         env:
@@ -119,13 +134,25 @@ jobs:
           [[ -n "$CI_SSH_PUBLIC_KEY" ]] || { echo "::error::Missing repository secret CI_SSH_PUBLIC_KEY"; exit 1; }
 
       - name: Join private Tailscale network
-        if: inputs.debug_terminal
+        if: inputs.debug_terminal || steps.distcc_config.outputs.enabled == 'true'
+        continue-on-error: ${{ !inputs.debug_terminal }}
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
           hostname: blossom-${{ github.run_id }}-s${{ inputs.stage }}
+
+      - name: Check coordinator Tailscale connection
+        id: distcc_network
+        if: steps.distcc_config.outputs.enabled == 'true'
+        run: |
+          if tailscale ip -4 >/dev/null 2>&1; then
+            echo "joined=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "joined=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::[distcc] coordinator could not join Tailscale; using the regular build path"
+          fi
 
       - name: Start read-only private SSH terminal
         if: inputs.debug_terminal
@@ -242,6 +269,37 @@ jobs:
       - name: Enable disk swap after source sync
         run: bash blossom-ci/scripts/enable-swap.sh 11
 
+      - name: Package Clang toolchain for distributed workers
+        id: distcc_pack
+        if: inputs.distributed_compile && steps.distcc_network.outputs.joined == 'true'
+        continue-on-error: true
+        run: bash blossom-ci/scripts/distcc-pack-toolchain.sh
+
+      - name: Upload Clang toolchain for distributed workers
+        id: distcc_upload
+        if: inputs.distributed_compile && steps.distcc_pack.outputs.ready == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: distcc-toolchain-stage-${{ inputs.stage }}
+          path: ${{ runner.temp }}/distcc-toolchain.tar.zst
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+
+      - name: Stop idle compile workers when coordinator setup fails
+        if: always() && inputs.distributed_compile && steps.distcc_config.outputs.enabled == 'true' && (steps.distcc_network.outputs.joined != 'true' || steps.distcc_upload.outcome != 'success')
+        run: touch "$RUNNER_TEMP/distcc-stop"
+
+      - name: Publish early worker stop marker
+        if: always() && inputs.distributed_compile && steps.distcc_config.outputs.enabled == 'true' && (steps.distcc_network.outputs.joined != 'true' || steps.distcc_upload.outcome != 'success')
+        uses: actions/upload-artifact@v7
+        with:
+          name: distcc-stop-stage-${{ inputs.stage }}
+          path: ${{ runner.temp }}/distcc-stop
+          retention-days: 1
+          if-no-files-found: ignore
+
       # out/ comes back only after the source is synced and trimmed: syncing needs ~64G at its
       # peak, so restoring a large out/ first (plus its tarball parts) overruns the 102G disk.
       - name: Download previous out/
@@ -294,6 +352,23 @@ jobs:
       - name: Restore out/
         if: steps.meta.outputs.resume == '1'
         run: blossom-ci/scripts/unpack-out.sh
+
+      - name: Wait for distributed compile workers
+        id: distcc_workers
+        if: inputs.distributed_compile && steps.distcc_upload.outcome == 'success'
+        run: bash blossom-ci/scripts/distcc-wait-workers.sh "${{ inputs.stage }}" 10 600
+
+      - name: Download distributed compile worker addresses
+        if: steps.distcc_workers.outputs.count != '' && steps.distcc_workers.outputs.count != '0'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: distcc-peer-stage-${{ inputs.stage }}-node-*
+          path: ${{ runner.temp }}/distcc-peers
+          merge-multiple: true
+
+      - name: Configure distributed compile pool
+        if: steps.distcc_workers.outputs.count != '' && steps.distcc_workers.outputs.count != '0'
+        run: bash blossom-ci/scripts/distcc-configure.sh "$RUNNER_TEMP/distcc-peers"
 
       - name: Build with stage deadline
         env:
@@ -467,4 +542,106 @@ jobs:
           RESUME_FROM_STAGE: ${{ inputs.resume_from_stage }}
           GH_TOKEN: ${{ github.token }}
         run: bash blossom-ci/scripts/telegram-upload.sh failure
+
+      - name: Create distributed compile stop marker
+        if: always() && inputs.distributed_compile && steps.distcc_network.outputs.joined == 'true' && steps.distcc_upload.outcome == 'success'
+        run: touch "$RUNNER_TEMP/distcc-stop"
+
+      - name: Stop distributed compile workers
+        if: always() && inputs.distributed_compile && steps.distcc_network.outputs.joined == 'true' && steps.distcc_upload.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: distcc-stop-stage-${{ inputs.stage }}
+          path: ${{ runner.temp }}/distcc-stop
+          retention-days: 1
+          if-no-files-found: ignore
+
+  distcc-workers:
+    if: inputs.distributed_compile
+    name: distcc worker ${{ matrix.node }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        node: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    env:
+      ROM_ROOT: /home/runner/rom
+      ROM_VERSION: "15.0"
+      DEVICE: blossom
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: blossom-ci
+
+      - name: Check distributed compile network configuration
+        id: worker_config
+        env:
+          TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+        run: |
+          if [[ -n "$TS_OAUTH_CLIENT_ID" && -n "$TS_OAUTH_SECRET" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "[distcc] missing Tailscale OAuth secrets; worker is idle"
+          fi
+
+      - name: Join private Tailscale network
+        if: steps.worker_config.outputs.enabled == 'true'
+        continue-on-error: true
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          hostname: blossom-${{ github.run_id }}-s${{ inputs.stage }}-n${{ matrix.node }}
+
+      - name: Check Tailscale connection
+        id: worker_network
+        if: steps.worker_config.outputs.enabled == 'true'
+        run: |
+          if tailscale ip -4 >/dev/null 2>&1; then
+            echo "joined=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "joined=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::[distcc] worker could not join Tailscale"
+          fi
+
+      - name: Wait for Clang toolchain bundle
+        id: wait_bundle
+        if: steps.worker_network.outputs.joined == 'true'
+        env:
+          STAGE: ${{ inputs.stage }}
+        run: bash blossom-ci/scripts/distcc-worker-wait.sh "$STAGE"
+
+      - name: Download Clang toolchain bundle
+        if: steps.wait_bundle.outputs.ready == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: distcc-toolchain-stage-${{ inputs.stage }}
+          path: ${{ runner.temp }}/distcc-bundle
+
+      - name: Start noninteractive distcc worker
+        id: worker_start
+        if: steps.wait_bundle.outputs.ready == 'true'
+        run: bash blossom-ci/scripts/distcc-worker-start.sh "${{ matrix.node }}"
+
+      - name: Publish worker address
+        if: steps.worker_start.outputs.ready == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: distcc-peer-stage-${{ inputs.stage }}-node-${{ matrix.node }}
+          path: ${{ runner.temp }}/distcc-peer-${{ matrix.node }}.env
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Wait for coordinator to stop the worker
+        if: steps.worker_start.outputs.ready == 'true'
+        env:
+          STAGE: ${{ inputs.stage }}
+        run: bash blossom-ci/scripts/distcc-worker-wait-stop.sh "$STAGE"
 

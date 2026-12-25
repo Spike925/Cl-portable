@@ -50,6 +50,10 @@ on:
         description: "Resume: N of that run's out-stage-N artifact (last successful stage)"
         type: string
         default: "1"
+      use_rbe:
+        description: "Remote build (BuildBuddy) to compile faster"
+        type: boolean
+        default: false
 
 permissions:
   actions: read
@@ -75,6 +79,7 @@ jobs:
       resume_run_id: ${{ inputs.resume_run_id }}
       resume_from_stage: ${{ inputs.resume_from_stage }}
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
+      use_rbe: ${{ inputs.use_rbe }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -86,6 +91,7 @@ jobs:
       TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
       SF_USER: ${{ secrets.SF_USER }}
       SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+      RBE_API_KEY: ${{ secrets.RBE_API_KEY }}
   stage2:
     needs: stage1
     if: needs.stage1.outputs.done != 'true'
@@ -102,6 +108,7 @@ jobs:
       resume_run_id: ${{ inputs.resume_run_id }}
       resume_from_stage: ${{ inputs.resume_from_stage }}
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
+      use_rbe: ${{ inputs.use_rbe }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -113,6 +120,7 @@ jobs:
       TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
       SF_USER: ${{ secrets.SF_USER }}
       SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+      RBE_API_KEY: ${{ secrets.RBE_API_KEY }}
   stage3:
     needs: stage2
     if: needs.stage2.outputs.done != 'true'
@@ -129,6 +137,7 @@ jobs:
       resume_run_id: ${{ inputs.resume_run_id }}
       resume_from_stage: ${{ inputs.resume_from_stage }}
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
+      use_rbe: ${{ inputs.use_rbe }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -140,6 +149,7 @@ jobs:
       TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
       SF_USER: ${{ secrets.SF_USER }}
       SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+      RBE_API_KEY: ${{ secrets.RBE_API_KEY }}
   stage4:
     needs: stage3
     if: needs.stage3.outputs.done != 'true'
@@ -156,6 +166,7 @@ jobs:
       resume_run_id: ${{ inputs.resume_run_id }}
       resume_from_stage: ${{ inputs.resume_from_stage }}
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
+      use_rbe: ${{ inputs.use_rbe }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -167,6 +178,7 @@ jobs:
       TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
       SF_USER: ${{ secrets.SF_USER }}
       SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+      RBE_API_KEY: ${{ secrets.RBE_API_KEY }}
   stage5:
     needs: stage4
     if: needs.stage4.outputs.done != 'true'
@@ -183,6 +195,7 @@ jobs:
       resume_run_id: ${{ inputs.resume_run_id }}
       resume_from_stage: ${{ inputs.resume_from_stage }}
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
+      use_rbe: ${{ inputs.use_rbe }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -194,6 +207,7 @@ jobs:
       TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
       SF_USER: ${{ secrets.SF_USER }}
       SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+      RBE_API_KEY: ${{ secrets.RBE_API_KEY }}
   stage6:
     needs: stage5
     if: needs.stage5.outputs.done != 'true'
@@ -210,6 +224,7 @@ jobs:
       resume_run_id: ${{ inputs.resume_run_id }}
       resume_from_stage: ${{ inputs.resume_from_stage }}
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
+      use_rbe: ${{ inputs.use_rbe }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -221,6 +236,7 @@ jobs:
       TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
       SF_USER: ${{ secrets.SF_USER }}
       SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+      RBE_API_KEY: ${{ secrets.RBE_API_KEY }}
   stage7:
     needs: stage6
     if: needs.stage6.outputs.done != 'true'
@@ -237,6 +253,7 @@ jobs:
       resume_run_id: ${{ inputs.resume_run_id }}
       resume_from_stage: ${{ inputs.resume_from_stage }}
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
+      use_rbe: ${{ inputs.use_rbe }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -248,6 +265,7 @@ jobs:
       TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
       SF_USER: ${{ secrets.SF_USER }}
       SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+      RBE_API_KEY: ${{ secrets.RBE_API_KEY }}
   stage8:
     needs: stage7
     if: needs.stage7.outputs.done != 'true'
@@ -264,6 +282,7 @@ jobs:
       resume_run_id: ${{ inputs.resume_run_id }}
       resume_from_stage: ${{ inputs.resume_from_stage }}
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
+      use_rbe: ${{ inputs.use_rbe }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -275,6 +294,7 @@ jobs:
       TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
       SF_USER: ${{ secrets.SF_USER }}
       SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+      RBE_API_KEY: ${{ secrets.RBE_API_KEY }}
 
   incomplete:
     needs: stage8

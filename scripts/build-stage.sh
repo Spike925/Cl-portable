@@ -4,6 +4,7 @@
 # Writes: $ROM_ROOT/status = done | timeout | failed
 set -uo pipefail
 source "$(dirname "$0")/env.sh"
+source "$(dirname "$0")/rbe.sh"
 # ulimit is process-local, so set it in this shell before starting Soong.
 ulimit -n 65535 || true
 DEADLINE="$1"
@@ -17,6 +18,8 @@ if ! source "$REPO_DIR/scripts/lunch.sh"; then
   exit 1
 fi
 set -u
+
+rbe_setup
 
 if [[ "$RESUMED" == 1 ]]; then
   # On a fresh runner, synced sources are newer than restored out/. Give source
@@ -72,6 +75,7 @@ BUILD_LOG="$ROM_ROOT/diagnostics/build.log"
 timeout -s INT -k 600 "$SECS" build/soong/soong_ui.bash --make-mode "$TARGET" -j"$JOBS" -k 2>&1 | tee -a "$BUILD_LOG"
 rc=${PIPESTATUS[0]}
 set -e
+rbe_cleanup
 "$REPO_DIR/scripts/progress.sh" stop || true
 "$REPO_DIR/scripts/mem-guard.sh" stop || true
 # Show the memory trace in the job log (the artifact is not readable if the job dies).

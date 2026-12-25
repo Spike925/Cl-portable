@@ -15,6 +15,7 @@ on:
       resume_run_id: { type: string, required: false, default: "" }
       resume_from_stage: { type: string, required: false, default: "1" }
       resume_manifest_run_id: { type: string, required: false, default: "" }
+      use_rbe: { type: boolean, required: false, default: false }
     secrets:
       KEYS_PASSPHRASE:
         required: false
@@ -35,6 +36,8 @@ on:
       SF_USER:
         required: false
       SF_SSH_KEY:
+        required: false
+      RBE_API_KEY:
         required: false
     outputs:
       done:
@@ -283,6 +286,8 @@ jobs:
         run: blossom-ci/scripts/unpack-out.sh
 
       - name: Build with stage deadline
+        env:
+          RBE_API_KEY: ${{ inputs.use_rbe && secrets.RBE_API_KEY || '' }}
         run: |
           DEADLINE=$(( JOB_START + ${{ inputs.build_minutes }} * 60 ))
           RESUMED=0

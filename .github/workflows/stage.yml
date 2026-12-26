@@ -377,11 +377,12 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           AOSP_TRACKER_DIR: ${{ github.workspace }}/aosp-tracker
+          DEBUG_TERMINAL: ${{ inputs.debug_terminal }}
         run: |
           DEADLINE=$(( JOB_START + ${{ inputs.build_minutes }} * 60 ))
           RESUMED=0
           [[ "${{ steps.meta.outputs.resume }}" == 1 ]] && RESUMED=1
-          blossom-ci/scripts/run-tracked-build-stage.sh "$DEADLINE" "$RESUMED" "$BUILD_TARGET"
+          blossom-ci/scripts/build-with-retry.sh "$DEADLINE" "$RESUMED" "$BUILD_TARGET"
 
       - name: Record stage result
         id: result

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Start a read-only SSH account bound only to the runner's Tailscale IPv4.
-# The account has no sudo access and uses only normal world-readable workspace permissions.
+# Start an SSH account bound only to the runner's Tailscale IPv4.
+# It reads the workspace, and may sudo to "runner" (effectively root) to fix sources.
 set -euo pipefail
 
 SSH_USER="ci-debug"
@@ -29,7 +29,7 @@ fi
 sudo apt-get install -y -qq openssh-server >/dev/null
 
 if ! id "$SSH_USER" >/dev/null 2>&1; then
-  # Do not add this account to the runner group. It gets no sudo privileges
+  # Do not add this account to the runner group. Its only sudo rule (added below) is becoming runner,
   # and no group-based write access to the build workspace.
   sudo useradd --create-home --shell /bin/bash "$SSH_USER"
 fi
@@ -87,6 +87,10 @@ PermitTunnel no
 PermitUserEnvironment no
 EOF
 
+# Let the SSH user become "runner" to fix sources. This is effectively root on the runner.
+echo "$SSH_USER ALL=(runner) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/ci-debug >/dev/null
+sudo chmod 440 /etc/sudoers.d/ci-debug
+
 sudo mkdir -p /run/sshd
 sudo /usr/sbin/sshd -t
 
@@ -114,7 +118,7 @@ fi
   printf '%s\n' '## Private interactive terminal' ''
   printf -- '- Stage: `%s`\n' "$STAGE"
   printf -- '- Tailscale address: `%s`\n' "$TAILSCALE_IP"
-  printf -- '- SSH account: `%s` (no sudo; workspace read access only)\n' "$SSH_USER"
+  printf -- '- SSH account: `%s` (run `sudo -u runner -i` to edit sources)\n' "$SSH_USER"
   printf '%s\n' '- Connect from a device on the same tailnet:' ''
   printf '  `ssh -i ~/.ssh/blossom-ci %s@%s`\n' "$SSH_USER" "$TAILSCALE_IP"
   printf '%s\n' '' 'This address is reachable only through your Tailscale network. The terminal closes when this stage ends.'

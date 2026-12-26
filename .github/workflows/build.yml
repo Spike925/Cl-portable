@@ -55,7 +55,7 @@ on:
         type: boolean
         default: true
       distributed_compile:
-        description: "Use 10 C/C++ worker runners with the main runner coordinating one ROM build; requires Tailscale OAuth secrets and disables BuildBuddy RBE for this run"
+        description: "Use 20 C/C++ worker runners with the main runner coordinating one ROM build; requires Tailscale OAuth secrets and disables BuildBuddy RBE for this run"
         type: boolean
         default: true
 

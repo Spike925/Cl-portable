@@ -3,7 +3,7 @@
 set -euo pipefail
 source "$(dirname "$0")/distcc-artifacts.sh"
 stage="$1"
-expected="${2:-10}"
+expected="${2:-20}"
 wait_seconds="${3:-600}"
 deadline=$(( $(date +%s) + wait_seconds ))
 count=0

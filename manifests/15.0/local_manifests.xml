@@ -4,14 +4,14 @@
 	<remote name="gh" fetch="https://github.com" />
   <remote name="ab" fetch="https://github.com/Alromine95" />
   <remote name="jk" fetch="https://github.com/Jayedkhan800" />
-  <remote name="jk" fetch="https://github.com/dre698" />
+  <remote name="dre" fetch="https://github.com/dre698" />
   <remote name="spike" fetch="https://github.com/Spike925" />
 
   <project name="android_device_xiaomi_blossom" path="device/xiaomi/blossom" remote="spike" revision="17.0" />
 
   <project name="proprietary_vendor_xiaomi_blossom" path="vendor/xiaomi/blossom" remote="ab" revision="main" />
 
-  <project path="device/xiaomi/blossom-kernel" name="crdroidandroid/android_kernel_xiaomi_blossom" remote="gh" revision="main" >
+  <project path="device/xiaomi/blossom-kernel" name="Nadeko-kernel" remote="dre" revision="main" >
     <linkfile src="headers" dest="kernel/xiaomi/blossom" />
   </project>  
 

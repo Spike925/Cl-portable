@@ -39,9 +39,12 @@ fi
 [[ -s "$probe_dir/probe.o" ]] || { echo "::warning::[distcc] remote compile produced no object"; exit 0; }
 
 DISTCC_HOSTS="$DISTCC_HOSTS localhost/4"
+# Soong drops DISTCC_HOSTS from the ninja environment; the hosts file survives.
+mkdir -p "$HOME/.distcc"
+printf '%s\n' "$DISTCC_HOSTS" > "$HOME/.distcc/hosts"
 printf 'DISTCC_HOSTS=%s\n' "$DISTCC_HOSTS" >> "$GITHUB_ENV"
 jobs=$((total_slots + 4))
-(( jobs > 24 )) && jobs=24
+(( jobs > 32 )) && jobs=32
 printf 'BUILD_JOBS=%s\n' "$jobs" >> "$GITHUB_ENV"
 printf 'CC_WRAPPER=distcc\nCXX_WRAPPER=distcc\n' >> "$GITHUB_ENV"
 printf 'DISTCC_ACTIVE=1\n' >> "$GITHUB_ENV"

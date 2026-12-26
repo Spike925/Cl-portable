@@ -21,7 +21,10 @@ slots="$(nproc)"
 pidfile="$RUNNER_TEMP/distccd.pid"
 logfile="$RUNNER_TEMP/distccd.log"
 cd "$SRC"
-distccd --daemon --listen "$worker_ip" --allow "$coordinator_ip/32" \
+# distccd chdirs to TMPDIR, so the relative prebuilts/... compiler path resolves.
+# --enable-tcp-insecure lifts the compiler whitelist; --allow still limits clients.
+TMPDIR="$SRC" distccd --daemon --listen "$worker_ip" --allow "$coordinator_ip/32" \
+  --enable-tcp-insecure \
   --port 3632 --jobs "$slots" --pid-file "$pidfile" --log-file "$logfile"
 for _ in $(seq 1 30); do
   if [[ -s "$pidfile" ]] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then break; fi

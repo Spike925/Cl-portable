@@ -12,3 +12,4 @@ if [[ -s "$pidfile" ]]; then
   kill -TERM "$(cat "$pidfile")" 2>/dev/null || true
 fi
 echo "[distcc] stop requested by stage coordinator"
+echo "[distcc] remote compiles OK: $(grep -c COMPILE_OK "$RUNNER_TEMP/distccd.log" || true)"

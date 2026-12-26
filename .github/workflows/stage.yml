@@ -94,7 +94,7 @@ jobs:
           persist-credentials: false
 
       - name: Free runner space
-        run: blossom-ci/scripts/free-space.sh
+        run: rokibhasansagar/slimhub_actions@main
 
       - name: Create compressed workspace and zram
         run: blossom-ci/scripts/disk-setup.sh /home/runner/rom

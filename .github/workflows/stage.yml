@@ -357,7 +357,7 @@ jobs:
       - name: Wait for distributed compile workers
         id: distcc_workers
         if: inputs.distributed_compile && steps.distcc_upload.outcome == 'success'
-        run: bash blossom-ci/scripts/distcc-wait-workers.sh "${{ inputs.stage }}" 20 600
+        run: bash blossom-ci/scripts/distcc-wait-workers.sh "${{ inputs.stage }}" 19 600
 
       - name: Download distributed compile worker addresses
         if: steps.distcc_workers.outputs.count != '' && steps.distcc_workers.outputs.count != '0'
@@ -566,9 +566,9 @@ jobs:
     continue-on-error: true
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 19
       matrix:
-        node: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        node: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     env:
       ROM_ROOT: /home/runner/rom
       ROM_VERSION: "15.0"

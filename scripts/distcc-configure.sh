@@ -44,7 +44,7 @@ mkdir -p "$HOME/.distcc"
 printf '%s\n' "$DISTCC_HOSTS" > "$HOME/.distcc/hosts"
 printf 'DISTCC_HOSTS=%s\n' "$DISTCC_HOSTS" >> "$GITHUB_ENV"
 jobs=$((total_slots + 4))
-(( jobs > 32 )) && jobs=32
+(( jobs > 48 )) && jobs=48
 printf 'BUILD_JOBS=%s\n' "$jobs" >> "$GITHUB_ENV"
 printf 'CC_WRAPPER=distcc\nCXX_WRAPPER=distcc\n' >> "$GITHUB_ENV"
 printf 'DISTCC_ACTIVE=1\n' >> "$GITHUB_ENV"

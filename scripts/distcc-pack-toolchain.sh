@@ -14,7 +14,7 @@ COORDINATOR_IP="$(tailscale ip -4 2>/dev/null | head -n1)"
 ARCHIVE="$RUNNER_TEMP/distcc-toolchain.tar.zst"
 printf '%s\n' "$COORDINATOR_IP" > "$RUNNER_TEMP/distcc-coordinator-ip"
 rm -f "$ARCHIVE"
-echo "[distcc] packaging pruned Clang toolchains for 20 workers"
+echo "[distcc] packaging pruned Clang toolchains for 19 workers"
 tar --use-compress-program='zstd -T0 -1' -cf "$ARCHIVE" -C "$SRC" \
   prebuilts/clang/host/linux-x86 \
   -C "$RUNNER_TEMP" distcc-coordinator-ip

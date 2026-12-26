@@ -2,6 +2,8 @@
 # scope: all
 # frameworks/base added ISystemUiProxy.onKeyEvent(int); Launcher3 does not implement it.
 set -euo pipefail
+# Evolution X only: skip on other ROMs.
+grep -qs '^EVO_VERSION' vendor/lineage/config/version.mk || exit 0
 f=packages/apps/Launcher3/quickstep/src/com/android/quickstep/SystemUiProxy.java
 [[ -f "$f" ]] || exit 0
 grep -q 'void onKeyEvent(int' "$f" && exit 0

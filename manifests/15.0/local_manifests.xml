@@ -1,35 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
-  
-  <!-- Remotes -->
-  <remote name="t25" fetch="https://github.com/TelegramAt25" />
-  <remote name="25ji" fetch="https://github.com/25ji-Telegram-de" />
-  <remote name="astechpro20" fetch="https://github.com/AsTechpro20" />
 
-  <!-- Device Trees -->
-  <project path="device/xiaomi/blossom" name="android_device_xiaomi_blossom" remote="astechpro20" revision="lineage-21" />
+	<remote name="gh" fetch="https://github.com" />
+  <remote name="ab" fetch="https://github.com/Alromine95" />
+  <remote name="jk" fetch="https://github.com/Jayedkhan800" />
+  <remote name="jk" fetch="https://github.com/dre698" />
+  <remote name="spike" fetch="https://github.com/Spike925" />
 
-  <!-- SELinux policies -->
-  <project path="device/mediatek/sepolicy_vndr" name="android_device_mediatek_sepolicy_vndr" remote="astechpro20" revision="fourteen" />
+  <project name="android_device_xiaomi_blossom" path="device/xiaomi/blossom" remote="spike" revision="17.0" />
 
-  <!-- Hardware Supports -->
-   <project path="hardware/mediatek" name="android_hardware_mediatek" remote="astechpro20" revision="fourteen" />
-  
-  <!-- kernel tree -->
-  <project path="device/xiaomi/blossom-kernel" name="device_xiaomi_blossom-kernel" remote="astechpro20" revision="Udon_v2">
+  <project name="proprietary_vendor_xiaomi_blossom" path="vendor/xiaomi/blossom" remote="ab" revision="main" />
+
+  <project path="device/xiaomi/blossom-kernel" name="crdroidandroid/android_kernel_xiaomi_blossom" remote="gh" revision="main" >
     <linkfile src="headers" dest="kernel/xiaomi/blossom" />
-  </project>
+  </project>  
 
-  <!-- Vendor Trees -->
-  <project path="vendor/xiaomi/blossom" name="proprietary_vendor_xiaomi_blossom" remote="astechpro20" revision="Udon_v2" />
+  <project name="android_hardware_mediatek" path="hardware/mediatek" remote="ab" revision="main" />
 
-  <!-- RevampedFMRadio -->
-  <project path="packages/apps/RevampedFMRadio" name="android_packages_apps_RevampedFMRadio" remote="25ji" revision="tomfoolery" />
+  <project name="android_device_mediatek_sepolicy_vndr" path="device/mediatek/sepolicy_vndr" remote="jk" revision="17.0" />
 
-  <remove-project name="hardware_qcom_display" path="hardware/qcom-caf/sm8350/display" />
-  <remove-project name="hardware_qcom_display" path="hardware/qcom-caf/sm8450/display" />
-  
-  <!-- LineageOS compat libs: the Evolution X copy lacks modules this device needs -->
-  <remove-project name="hardware_lineage_compat" />
-  <project path="hardware/lineage/compat" name="LineageOS/android_hardware_lineage_compat" remote="github" revision="lineage-21.0" />
-</manifest>
+  <project name="vendor_xiaomi_miuicamera" path="vendor/xiaomi/miuicamera" remote="jk" revision="main" />
+
+
+
+
+
+
+  </manifest>

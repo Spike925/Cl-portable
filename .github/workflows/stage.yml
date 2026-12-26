@@ -95,6 +95,8 @@ jobs:
 
       - name: Free runner space
         uses: rokibhasansagar/slimhub_actions@main
+        with:
+          retain: vcs  # keep gh: distcc worker discovery needs it
 
       - name: Create compressed workspace and zram
         run: blossom-ci/scripts/disk-setup.sh /home/runner/rom

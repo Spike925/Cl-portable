@@ -9,7 +9,7 @@ MP="${1:-/home/runner/rom}"
 ROOT_RESERVE_MB="${ROOT_RESERVE_MB:-14336}"       # room for disk swap
 MNT_RESERVE_MB="${MNT_RESERVE_MB:-14336}"
 MIN_WORKSPACE_MB="${MIN_WORKSPACE_MB:-102400}" # 100 GiB minimum
-ZRAM_GB="${ZRAM_GB:-16}"
+ZRAM_GB="${ZRAM_GB:-8}"   # zram lives in RAM; keep it below half of it
 
 for value in "$ROOT_RESERVE_MB" "$MNT_RESERVE_MB" "$MIN_WORKSPACE_MB" "$ZRAM_GB"; do
   [[ "$value" =~ ^[0-9]+$ ]] || { echo "Invalid numeric disk setting: $value" >&2; exit 2; }

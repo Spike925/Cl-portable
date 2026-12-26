@@ -155,17 +155,6 @@ jobs:
             echo "::warning::[distcc] coordinator could not join Tailscale; using the regular build path"
           fi
 
-      - name: Start read-only private SSH terminal
-        if: inputs.debug_terminal
-        env:
-          CI_SSH_PUBLIC_KEY: ${{ secrets.CI_SSH_PUBLIC_KEY }}
-          STAGE: ${{ inputs.stage }}
-        run: bash blossom-ci/scripts/start-debug-ssh.sh
-
-      - name: Start private system dashboard
-        if: inputs.debug_terminal
-        run: bash blossom-ci/scripts/start-dashboard.sh
-
       - name: Download pinned manifest
         if: steps.meta.outputs.resume == '1'
         uses: actions/download-artifact@v8
@@ -190,6 +179,17 @@ jobs:
           name: pinned-manifest
           path: /home/runner/rom/pinned.xml
           retention-days: 7
+
+      - name: Start private SSH terminal
+        if: inputs.debug_terminal
+        env:
+          CI_SSH_PUBLIC_KEY: ${{ secrets.CI_SSH_PUBLIC_KEY }}
+          STAGE: ${{ inputs.stage }}
+        run: bash blossom-ci/scripts/start-debug-ssh.sh
+
+      - name: Start private system dashboard
+        if: inputs.debug_terminal
+        run: bash blossom-ci/scripts/start-dashboard.sh
 
       - name: Record runtime of earlier runs
         if: inputs.stage == 1

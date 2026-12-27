@@ -69,7 +69,7 @@ mkdir -p "$HOME/.distcc"
 printf '%s\n' "$DISTCC_HOSTS" > "$HOME/.distcc/hosts"
 printf 'DISTCC_HOSTS=%s\n' "$DISTCC_HOSTS" >> "$GITHUB_ENV"
 jobs=$((total_slots + 4))
-(( jobs > 48 )) && jobs=48
+(( jobs > 24 )) && jobs=24  # Java steps run on the main runner; 48 filled its 16 GB
 printf 'BUILD_JOBS=%s\n' "$jobs" >> "$GITHUB_ENV"
 # Full path: Soong's PATH sandbox refuses bare names.
 printf 'CC_WRAPPER=%s\nCXX_WRAPPER=%s\n' "$wrapper" "$wrapper" >> "$GITHUB_ENV"

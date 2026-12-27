@@ -6,7 +6,7 @@
 set -Eeuo pipefail
 
 MP="${1:-/home/runner/rom}"
-ROOT_RESERVE_MB="${ROOT_RESERVE_MB:-14336}"       # room for disk swap
+ROOT_RESERVE_MB="${ROOT_RESERVE_MB:-30720}"       # room for disk swap (Soong analysis)
 MNT_RESERVE_MB="${MNT_RESERVE_MB:-14336}"
 MIN_WORKSPACE_MB="${MIN_WORKSPACE_MB:-102400}" # 100 GiB minimum
 ZRAM_GB="${ZRAM_GB:-8}"   # zram lives in RAM; keep it below half of it

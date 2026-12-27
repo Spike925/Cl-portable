@@ -270,7 +270,7 @@ jobs:
         run: blossom-ci/scripts/prune.sh
 
       - name: Enable disk swap after source sync
-        run: bash blossom-ci/scripts/enable-swap.sh 16
+        run: bash blossom-ci/scripts/enable-swap.sh 24
 
       - name: Package Clang toolchain for distributed workers
         id: distcc_pack

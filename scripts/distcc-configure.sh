@@ -46,6 +46,8 @@ printf 'DISTCC_HOSTS=%s\n' "$DISTCC_HOSTS" >> "$GITHUB_ENV"
 jobs=$((total_slots + 4))
 (( jobs > 48 )) && jobs=48
 printf 'BUILD_JOBS=%s\n' "$jobs" >> "$GITHUB_ENV"
-printf 'CC_WRAPPER=distcc\nCXX_WRAPPER=distcc\n' >> "$GITHUB_ENV"
+# Full path: Soong's PATH sandbox refuses a bare "distcc".
+distcc_bin="$(command -v distcc)"
+printf 'CC_WRAPPER=%s\nCXX_WRAPPER=%s\n' "$distcc_bin" "$distcc_bin" >> "$GITHUB_ENV"
 printf 'DISTCC_ACTIVE=1\n' >> "$GITHUB_ENV"
 echo "[distcc] enabled with ${#hosts[@]} worker nodes, $jobs concurrent C/C++ jobs and local fallback"

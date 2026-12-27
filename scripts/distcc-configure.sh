@@ -40,6 +40,7 @@ fi
 
 # The C probe above is too simple: also try a real C++ file with Soong's flags. If it builds
 # here but not on a worker, print the worker's error and do not use the pool.
+wrapper="$(cd "$(dirname "$0")" && pwd)/distcc-wrap.sh"
 cxx_probe=external/protobuf/src/google/protobuf/any_lite.cc
 if [[ -f "$SRC/$cxx_probe" ]]; then
   sysroot=prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8
@@ -50,7 +51,7 @@ if [[ -f "$SRC/$cxx_probe" ]]; then
     -Iexternal/protobuf/android -Iexternal/protobuf/config -Iexternal/libcxx/include
     -Iexternal/libcxxabi/include -Iexternal/zlib "$cxx_probe")
   if (cd "$SRC" && "${cxx[@]}" -o "$probe_dir/local.o" >/dev/null 2>&1); then
-    if ! (cd "$SRC" && DISTCC_FALLBACK=0 timeout 300 distcc "${cxx[@]}" -o "$probe_dir/remote.o" 2>"$probe_dir/cxx.log"); then
+    if ! (cd "$SRC" && DISTCC_FALLBACK=0 timeout 300 "$wrapper" "${cxx[@]}" -o "$probe_dir/remote.o" 2>"$probe_dir/cxx.log"); then
       echo "::warning::[distcc] C++ compile works here but fails on a worker; building without distcc"
       tail -n 40 "$probe_dir/cxx.log"
       exit 0
@@ -69,8 +70,7 @@ printf 'DISTCC_HOSTS=%s\n' "$DISTCC_HOSTS" >> "$GITHUB_ENV"
 jobs=$((total_slots + 4))
 (( jobs > 48 )) && jobs=48
 printf 'BUILD_JOBS=%s\n' "$jobs" >> "$GITHUB_ENV"
-# Full path: Soong's PATH sandbox refuses a bare "distcc".
-distcc_bin="$(command -v distcc)"
-printf 'CC_WRAPPER=%s\nCXX_WRAPPER=%s\n' "$distcc_bin" "$distcc_bin" >> "$GITHUB_ENV"
+# Full path: Soong's PATH sandbox refuses bare names.
+printf 'CC_WRAPPER=%s\nCXX_WRAPPER=%s\n' "$wrapper" "$wrapper" >> "$GITHUB_ENV"
 printf 'DISTCC_ACTIVE=1\n' >> "$GITHUB_ENV"
 echo "[distcc] enabled with ${#hosts[@]} worker nodes, $jobs concurrent C/C++ jobs and local fallback"

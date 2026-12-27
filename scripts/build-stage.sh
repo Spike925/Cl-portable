@@ -27,7 +27,9 @@ if [[ "$RESUMED" == 1 ]]; then
   echo "[stage] setting source mtimes to the baseline timestamp"
   find . -path ./out -prune -o -path ./.repo -prune -o -print0 \
     | xargs -0 -P"$(nproc)" -n 5000 touch -h -d @946684800 -- 2>/dev/null || true
-  touch device/mediatek/sepolicy_vndr/basic/non_plat/genfs_contexts vendor/lineage/config/Android.mk
+  for f in device/mediatek/sepolicy_vndr/basic/non_plat/genfs_contexts "$ROM_VENDOR_DIR/config/Android.mk"; do
+    if [[ -f "$f" ]]; then touch "$f"; fi
+  done
 fi
 
 NOW="$(date +%s)"

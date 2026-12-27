@@ -38,6 +38,29 @@ if ! (cd "$SRC" && DISTCC_FALLBACK=0 timeout 60 distcc "$compiler_rel" -c "$prob
 fi
 [[ -s "$probe_dir/probe.o" ]] || { echo "::warning::[distcc] remote compile produced no object"; exit 0; }
 
+# The C probe above is too simple: also try a real C++ file with Soong's flags. If it builds
+# here but not on a worker, print the worker's error and do not use the pool.
+cxx_probe=external/protobuf/src/google/protobuf/any_lite.cc
+if [[ -f "$SRC/$cxx_probe" ]]; then
+  sysroot=prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8
+  cxx=("${compiler_rel}++" -c -target x86_64-linux-gnu -m64 -fPIC -O3 -g -gz=zstd
+    --gcc-toolchain="$sysroot" --sysroot "$sysroot/sysroot" -std=gnu++20 -nostdinc++
+    -fno-exceptions -Wall -Werror -Wextra -Wno-unused -Wno-unused-parameter -Wno-sign-compare
+    -Wno-deprecated -Wno-unused-command-line-argument -DHAVE_ZLIB=1 -Iexternal/protobuf/src
+    -Iexternal/protobuf/android -Iexternal/protobuf/config -Iexternal/libcxx/include
+    -Iexternal/libcxxabi/include -Iexternal/zlib "$cxx_probe")
+  if (cd "$SRC" && "${cxx[@]}" -o "$probe_dir/local.o" >/dev/null 2>&1); then
+    if ! (cd "$SRC" && DISTCC_FALLBACK=0 timeout 300 distcc "${cxx[@]}" -o "$probe_dir/remote.o" 2>"$probe_dir/cxx.log"); then
+      echo "::warning::[distcc] C++ compile works here but fails on a worker; building without distcc"
+      tail -n 40 "$probe_dir/cxx.log"
+      exit 0
+    fi
+    echo "[distcc] C++ remote compile probe passed"
+  else
+    echo "[distcc] C++ probe does not build locally; skipping it"
+  fi
+fi
+
 DISTCC_HOSTS="$DISTCC_HOSTS localhost/4"
 # Soong drops DISTCC_HOSTS from the ninja environment; the hosts file survives.
 mkdir -p "$HOME/.distcc"

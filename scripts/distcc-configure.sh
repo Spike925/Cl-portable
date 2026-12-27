@@ -9,7 +9,7 @@ while IFS= read -r -d '' file; do
   read -r ip slots < "$file" || true
   [[ "${ip:-}" =~ ^100\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
   [[ "${slots:-}" =~ ^[1-4]$ ]] || continue
-  hosts+=("$ip/$slots")
+  hosts+=("$ip/$slots,lzo")
   total_slots=$((total_slots + slots))
 done < <(find "$peer_dir" -maxdepth 1 -type f -name 'distcc-peer-*.env' -print0 2>/dev/null)
 
@@ -62,7 +62,8 @@ if [[ -f "$SRC/$cxx_probe" ]]; then
   fi
 fi
 
-DISTCC_HOSTS="$DISTCC_HOSTS localhost/4"
+# No localhost slots: the main runner is busy preprocessing and with Java and Rust.
+DISTCC_HOSTS="$DISTCC_HOSTS --randomize --localslots_cpp=6"
 # Soong drops DISTCC_HOSTS from the ninja environment; the hosts file survives.
 mkdir -p "$HOME/.distcc"
 printf '%s\n' "$DISTCC_HOSTS" > "$HOME/.distcc/hosts"

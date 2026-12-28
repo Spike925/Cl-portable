@@ -59,7 +59,7 @@ on:
         type: boolean
         default: true
       pooled_storage:
-        description: "Combine the main runner disk and up to 19 worker disks for repo sync and the build; requires Tailscale OAuth secrets"
+        description: "Pool worker disks for build output after local repo sync; requires Tailscale OAuth secrets"
         type: boolean
         default: true
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Detach the merged source tree and its SSHFS branches before workers exit.
+# Detach the merged out/ directory and its SSHFS branches before workers exit.
 set -euo pipefail
 source "$(dirname "$0")/../env.sh"
 
-if mountpoint -q "$SRC"; then
-  sudo umount -l "$SRC" || echo "::warning::[pool] could not detach merged source mount"
+if mountpoint -q "$SRC/out"; then
+  sudo umount -l "$SRC/out" || echo "::warning::[pool] could not detach merged out/ mount"
 fi
 for target in "$RUNNER_TEMP"/pool-branches/*; do
   [[ -d "$target" ]] || continue

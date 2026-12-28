@@ -181,24 +181,6 @@ jobs:
           run-id: ${{ (inputs.stage == 1 && (inputs.resume_manifest_run_id || inputs.resume_run_id)) || github.run_id }}
           github-token: ${{ github.token }}
 
-      - name: Wait for worker storage disks
-        id: pool_workers
-        if: steps.pool_key.outcome == 'success'
-        run: bash blossom-ci/scripts/pool/wait-peers.sh "${{ inputs.stage }}" 19 600
-
-      - name: Download worker storage addresses
-        if: steps.pool_workers.outputs.count != '' && steps.pool_workers.outputs.count != '0'
-        uses: actions/download-artifact@v8
-        with:
-          pattern: pool-peer-stage-${{ inputs.stage }}-node-*
-          path: ${{ runner.temp }}/pool-peers
-          merge-multiple: true
-
-      - name: Mount combined worker storage before repo sync
-        if: steps.pool_workers.outputs.count != '' && steps.pool_workers.outputs.count != '0'
-        timeout-minutes: 15
-        run: bash blossom-ci/scripts/pool/join.sh "$RUNNER_TEMP/pool-peers" "$RUNNER_TEMP/pool-id"
-
       - name: Repo sync
         run: |
           if [[ "${{ steps.meta.outputs.resume }}" == 1 ]]; then
@@ -388,6 +370,24 @@ jobs:
       - name: Restore out/
         if: steps.meta.outputs.resume == '1'
         run: blossom-ci/scripts/unpack-out.sh
+
+      - name: Wait for worker storage disks
+        id: pool_workers
+        if: steps.pool_key.outcome == 'success'
+        run: bash blossom-ci/scripts/pool/wait-peers.sh "${{ inputs.stage }}" 19 600
+
+      - name: Download worker storage addresses
+        if: steps.pool_workers.outputs.count != '' && steps.pool_workers.outputs.count != '0'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: pool-peer-stage-${{ inputs.stage }}-node-*
+          path: ${{ runner.temp }}/pool-peers
+          merge-multiple: true
+
+      - name: Merge worker storage into out/
+        if: steps.pool_workers.outputs.count != '' && steps.pool_workers.outputs.count != '0'
+        timeout-minutes: 15
+        run: bash blossom-ci/scripts/pool/join.sh "$RUNNER_TEMP/pool-peers" "$RUNNER_TEMP/pool-id"
 
       - name: Wait for distributed compile workers
         id: distcc_workers

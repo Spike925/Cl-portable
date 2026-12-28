@@ -14,6 +14,8 @@ df -h "$ROM_ROOT"
 # both sit on the disk in full (out/ ~55G + parts ~46G overran the 102G volume).
 find "$SRC/out" -type s -delete
 tar -C "$SRC" --remove-files -cf - out | zstd -T0 -3 -q | split -b 1900M - "$ROM_ROOT/parts/out.tar.zst."
-rm -rf "$SRC/out"
+# When worker storage is pooled, out/ is a FUSE mountpoint. Leave the empty
+# mountpoint in place; the workflow detaches it after the artifact is uploaded.
+if ! mountpoint -q "$SRC/out"; then rm -rf "$SRC/out"; fi
 ls -lh "$ROM_ROOT/parts"
 du -sh "$ROM_ROOT/parts"

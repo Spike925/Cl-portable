@@ -41,11 +41,11 @@ else
   mkdir -p .repo/local_manifests
   rm -f .repo/local_manifests/variant-*.xml
   cp "$REPO_DIR/manifests/$ROM_VERSION/"*.xml .repo/local_manifests/
-  # Lineage-based builds need an external GApps or microG project. DerpFest
-  # provides GApps itself; its microG flavor uses the shared partner_gms tree.
+  # GApps selection is controlled by the ROM build flags. Only microG needs
+  # an additional source tree.
   extra=""
-  if [[ "$BUILD_FLAVOR" == microg ]] || [[ "$BUILD_FLAVOR" == gapps && "$ROM_VENDOR_DIR" == vendor/lineage ]]; then
-    extra="$REPO_DIR/manifests/$ROM_VERSION/variants/${BUILD_FLAVOR}.xml"
+  if [[ "$BUILD_FLAVOR" == microg ]]; then
+    extra="$REPO_DIR/manifests/$ROM_VERSION/variants/microg.xml"
   fi
   if [[ -n "$extra" ]]; then
     [[ -f "$extra" ]] || { echo "::error::missing flavor manifest: $extra"; exit 1; }

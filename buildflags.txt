@@ -10,9 +10,15 @@ BUILD_HOSTNAME=blossom-ci
 
 [vanilla]
 WITH_GMS=false
+WITH_GAPPS=false
+TARGET_BUILD_GAPPS=false
 
 [gapps]
 WITH_GMS=true
+WITH_GAPPS=true
+TARGET_BUILD_GAPPS=true
 
 [microg]
-WITH_GMS=true
+WITH_GMS=false
+WITH_GAPPS=false
+TARGET_BUILD_GAPPS=false

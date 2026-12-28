@@ -14,8 +14,7 @@ template="$dir/lineage_blossom.mk"
 new="$(sed "s/lineage_blossom/$product/g" "$template")"
 extra=""
 case "$flavor" in
-  vanilla) ;;
-  gapps) extra="vendor/gapps/arm64/arm64-vendor.mk" ;;
+  vanilla|gapps) ;;
   microg) extra="vendor/partner_gms/products/gms.mk" ;;
   *) echo "::error::[product] unsupported flavor '$flavor'"; exit 1 ;;
 esac

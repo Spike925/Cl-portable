@@ -29,7 +29,7 @@ Workflow inputs for manifest branch, lunch combo and make target are optional ov
 
 The **Build ROM** workflow also has a `pooled_storage` switch. When enabled, the main runner and up to 19 worker runners expose their free disks through a temporary SSHFS/mergerfs workspace before `repo init` and `repo sync`; the source tree and build output use that combined workspace. This needs the `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_SECRET` repository secrets. If no worker disk can be mounted, the stage continues on its local workspace. The pool is temporary per stage, so later stages sync the pinned manifest again and restore the `out/` artifact as usual. Network storage can be slower than local storage, and a worker disconnect during a build can cause filesystem errors.
 
-For Lineage builds, `device/xiaomi/blossom/lineage_blossom.mk` remains the source template. A build-time fixup writes the selected product makefile and `AndroidProducts.mk` into the runner's synced source tree, adding the GApps or microG product include for those flavors.
+For Lineage builds, `device/xiaomi/blossom/lineage_blossom.mk` remains the source template. A build-time fixup writes the selected product makefile and `AndroidProducts.mk` into the runner's synced source tree. GApps selection uses the flags in `buildflags.txt`; microG adds its partner GMS source tree and product include.
 
 Fixes to the CI itself (resume logic, keep-going builds, packing `out/` on failure) belong on `main`; merge `main` into the ROM branches afterwards.
 

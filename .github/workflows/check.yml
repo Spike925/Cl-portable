@@ -16,9 +16,9 @@ on:
         default: ""
         required: false
       variant:
-        description: "Build variant (vanilla only)"
+        description: "Build flavor"
         type: choice
-        options: [vanilla]
+        options: [vanilla, gapps, microg]
         default: vanilla
         required: false
       lunch_target:

@@ -17,6 +17,7 @@ on:
       resume_manifest_run_id: { type: string, required: false, default: "" }
       use_rbe: { type: boolean, required: false, default: false }
       distributed_compile: { type: boolean, required: false, default: false }
+      pooled_storage: { type: boolean, required: false, default: false }
     secrets:
       KEYS_PASSPHRASE:
         required: false
@@ -61,6 +62,7 @@ jobs:
       BUILD_TARGET: ${{ inputs.build_target }}
       BUILD_FLAVOR: ${{ inputs.variant }}
       KEEP_GIT: ${{ inputs.keep_git && '1' || '0' }}
+      POOL_STORAGE: ${{ inputs.pooled_storage && '1' || '0' }}
       STAGE: ${{ inputs.stage }}
       GH_TOKEN: ${{ github.token }}
       RBE_CLIENT_REF: ${{ vars.RBE_CLIENT_REF }}
@@ -113,7 +115,7 @@ jobs:
 
       - name: Check distributed compile network configuration
         id: distcc_config
-        if: inputs.distributed_compile
+        if: inputs.distributed_compile || inputs.pooled_storage
         env:
           TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
@@ -122,7 +124,7 @@ jobs:
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::[distcc] Tailscale OAuth secrets are missing; compile workers will be skipped"
+            echo "::warning::[workers] Tailscale OAuth secrets are missing; worker storage and distributed compilation are disabled"
           fi
 
       - name: Validate private terminal configuration
@@ -157,6 +159,19 @@ jobs:
             echo "::warning::[distcc] coordinator could not join Tailscale; using the regular build path"
           fi
 
+      - name: Create a one-time key for worker storage
+        id: pool_key
+        if: inputs.pooled_storage && steps.distcc_network.outputs.joined == 'true'
+        run: ssh-keygen -q -t ed25519 -N '' -f "$RUNNER_TEMP/pool-id"
+
+      - name: Publish worker storage key
+        if: steps.pool_key.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pool-key-stage-${{ inputs.stage }}
+          path: ${{ runner.temp }}/pool-id.pub
+          retention-days: 1
+
       - name: Download pinned manifest
         if: steps.meta.outputs.resume == '1'
         uses: actions/download-artifact@v8
@@ -165,6 +180,24 @@ jobs:
           path: /home/runner/rom/manifest
           run-id: ${{ (inputs.stage == 1 && (inputs.resume_manifest_run_id || inputs.resume_run_id)) || github.run_id }}
           github-token: ${{ github.token }}
+
+      - name: Wait for worker storage disks
+        id: pool_workers
+        if: steps.pool_key.outcome == 'success'
+        run: bash blossom-ci/scripts/pool/wait-peers.sh "${{ inputs.stage }}" 19 600
+
+      - name: Download worker storage addresses
+        if: steps.pool_workers.outputs.count != '' && steps.pool_workers.outputs.count != '0'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: pool-peer-stage-${{ inputs.stage }}-node-*
+          path: ${{ runner.temp }}/pool-peers
+          merge-multiple: true
+
+      - name: Mount combined worker storage before repo sync
+        if: steps.pool_workers.outputs.count != '' && steps.pool_workers.outputs.count != '0'
+        timeout-minutes: 15
+        run: bash blossom-ci/scripts/pool/join.sh "$RUNNER_TEMP/pool-peers" "$RUNNER_TEMP/pool-id"
 
       - name: Repo sync
         run: |
@@ -547,9 +580,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash blossom-ci/scripts/telegram-upload.sh failure
 
+      - name: Unmount combined worker storage
+        if: always() && steps.pool_key.outcome == 'success'
+        run: bash blossom-ci/scripts/pool/cleanup.sh
+
       - name: Create distributed compile stop marker
         if: always() && inputs.distributed_compile && steps.distcc_network.outputs.joined == 'true' && steps.distcc_upload.outcome == 'success'
         run: touch "$RUNNER_TEMP/distcc-stop"
+
+      - name: Create worker storage stop marker
+        if: always() && inputs.pooled_storage && steps.distcc_network.outputs.joined == 'true' && steps.pool_key.outcome == 'success'
+        run: touch "$RUNNER_TEMP/pool-stop"
 
       - name: Stop distributed compile workers
         if: always() && inputs.distributed_compile && steps.distcc_network.outputs.joined == 'true' && steps.distcc_upload.outcome == 'success'
@@ -560,9 +601,18 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
 
+      - name: Stop worker storage servers
+        if: always() && inputs.pooled_storage && steps.distcc_network.outputs.joined == 'true' && steps.pool_key.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pool-stop-stage-${{ inputs.stage }}
+          path: ${{ runner.temp }}/pool-stop
+          retention-days: 1
+          if-no-files-found: ignore
+
   distcc-workers:
-    if: inputs.distributed_compile
-    name: distcc worker ${{ matrix.node }}
+    if: inputs.distributed_compile || inputs.pooled_storage
+    name: disk/compile worker ${{ matrix.node }}
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     continue-on-error: true
@@ -576,13 +626,21 @@ jobs:
       ROM_VERSION: "15.0"
       DEVICE: blossom
       GH_TOKEN: ${{ github.token }}
+      POOL_STORAGE: ${{ inputs.pooled_storage && '1' || '0' }}
     steps:
       - uses: actions/checkout@v7
         with:
           path: blossom-ci
 
+      - name: Free worker runner space
+        if: inputs.pooled_storage
+        uses: rokibhasansagar/slimhub_actions@main
+        with:
+          retain: vcs
+
       - name: Check distributed compile network configuration
         id: worker_config
+        if: inputs.distributed_compile || inputs.pooled_storage
         env:
           TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
@@ -615,12 +673,27 @@ jobs:
             echo "::warning::[distcc] worker could not join Tailscale"
           fi
 
+      - name: Share worker disk with coordinator
+        id: pool_share
+        if: inputs.pooled_storage && steps.worker_network.outputs.joined == 'true'
+        continue-on-error: true
+        run: bash blossom-ci/scripts/pool/share.sh "${{ inputs.stage }}" "${{ matrix.node }}"
+
+      - name: Publish worker storage address
+        if: steps.pool_share.outputs.ready == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pool-peer-stage-${{ inputs.stage }}-node-${{ matrix.node }}
+          path: ${{ runner.temp }}/peer
+          retention-days: 1
+          if-no-files-found: error
+
       - name: Wait for Clang toolchain bundle
         id: wait_bundle
-        if: steps.worker_network.outputs.joined == 'true'
+        if: inputs.distributed_compile && steps.worker_network.outputs.joined == 'true'
         env:
           STAGE: ${{ inputs.stage }}
-        run: bash blossom-ci/scripts/distcc-worker-wait.sh "$STAGE"
+        run: bash blossom-ci/scripts/distcc-worker-wait.sh "$STAGE" "$POOL_STORAGE"
 
       - name: Download Clang toolchain bundle
         if: steps.wait_bundle.outputs.ready == 'true'
@@ -648,4 +721,10 @@ jobs:
         env:
           STAGE: ${{ inputs.stage }}
         run: bash blossom-ci/scripts/distcc-worker-wait-stop.sh "$STAGE"
+
+      - name: Wait for coordinator to stop the storage worker
+        if: steps.pool_share.outputs.ready == 'true' && steps.worker_start.outputs.ready != 'true'
+        env:
+          STAGE: ${{ inputs.stage }}
+        run: bash blossom-ci/scripts/pool/wait-stop.sh "$STAGE"
 

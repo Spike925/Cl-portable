@@ -10,9 +10,9 @@ on:
         default: ""
         required: false
       variant:
-        description: "Build variant (vanilla only)"
+        description: "Build flavor"
         type: choice
-        options: [vanilla]
+        options: [vanilla, gapps, microg]
         default: vanilla
         required: true
       lunch_target:
@@ -58,6 +58,10 @@ on:
         description: "Use 19 C/C++ worker runners with the main runner coordinating one ROM build; requires Tailscale OAuth secrets and disables BuildBuddy RBE for this run"
         type: boolean
         default: true
+      pooled_storage:
+        description: "Combine the main runner disk and up to 19 worker disks for repo sync and the build; requires Tailscale OAuth secrets"
+        type: boolean
+        default: true
 
 permissions:
   actions: read
@@ -85,6 +89,7 @@ jobs:
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
       use_rbe: ${{ inputs.use_rbe }}
       distributed_compile: ${{ inputs.distributed_compile }}
+      pooled_storage: ${{ inputs.pooled_storage }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -115,6 +120,7 @@ jobs:
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
       use_rbe: ${{ inputs.use_rbe }}
       distributed_compile: ${{ inputs.distributed_compile }}
+      pooled_storage: ${{ inputs.pooled_storage }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -145,6 +151,7 @@ jobs:
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
       use_rbe: ${{ inputs.use_rbe }}
       distributed_compile: ${{ inputs.distributed_compile }}
+      pooled_storage: ${{ inputs.pooled_storage }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -175,6 +182,7 @@ jobs:
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
       use_rbe: ${{ inputs.use_rbe }}
       distributed_compile: ${{ inputs.distributed_compile }}
+      pooled_storage: ${{ inputs.pooled_storage }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -205,6 +213,7 @@ jobs:
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
       use_rbe: ${{ inputs.use_rbe }}
       distributed_compile: ${{ inputs.distributed_compile }}
+      pooled_storage: ${{ inputs.pooled_storage }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -235,6 +244,7 @@ jobs:
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
       use_rbe: ${{ inputs.use_rbe }}
       distributed_compile: ${{ inputs.distributed_compile }}
+      pooled_storage: ${{ inputs.pooled_storage }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -265,6 +275,7 @@ jobs:
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
       use_rbe: ${{ inputs.use_rbe }}
       distributed_compile: ${{ inputs.distributed_compile }}
+      pooled_storage: ${{ inputs.pooled_storage }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
@@ -295,6 +306,7 @@ jobs:
       resume_manifest_run_id: ${{ inputs.resume_manifest_run_id }}
       use_rbe: ${{ inputs.use_rbe }}
       distributed_compile: ${{ inputs.distributed_compile }}
+      pooled_storage: ${{ inputs.pooled_storage }}
     secrets:
       TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}

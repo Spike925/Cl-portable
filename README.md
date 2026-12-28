@@ -18,7 +18,7 @@ Staged, resumable GitHub Actions build for the Redmi 9A (`blossom`). **`main` is
 4. Add source fixups to `patches/15.0/fixups.sh` (or `*.patch` files per project, or files under `overrides/15.0/` copied over the tree). Record each fix in the ROM's ledger and never use `ALLOW_MISSING_DEPENDENCIES`.
 5. Run **Check ROM configuration** (`m nothing`), fix what it reports, then run **Build ROM**.
 
-Workflow inputs for manifest branch, lunch combo and make target are optional overrides; blank uses `scripts/env.sh`.
+Workflow inputs for manifest branch, lunch combo and make target are optional overrides; blank uses `scripts/env.sh`. Choose `vanilla`, `gapps` or `microg` before starting the build. The selected flavor is applied through `buildflags.txt` and the build-time product fixups. Keep the same flavor when resuming a run so the pinned manifest and product setup match.
 
 ## Workflows
 
@@ -26,6 +26,10 @@ Workflow inputs for manifest branch, lunch combo and make target are optional ov
 - `stage.yml`: reusable stage; restores `out/`, syncs the pinned revisions, builds until its time budget ends, hands `out/` to the next stage.
 - `check.yml`: sync, patches, lunch, `m nothing` only.
 - `diag.yml`: report source and `.repo` disk usage.
+
+The **Build ROM** workflow also has a `pooled_storage` switch. When enabled, the main runner and up to 19 worker runners expose their free disks through a temporary SSHFS/mergerfs workspace before `repo init` and `repo sync`; the source tree and build output use that combined workspace. This needs the `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_SECRET` repository secrets. If no worker disk can be mounted, the stage continues on its local workspace. The pool is temporary per stage, so later stages sync the pinned manifest again and restore the `out/` artifact as usual. Network storage can be slower than local storage, and a worker disconnect during a build can cause filesystem errors.
+
+For Lineage builds, `device/xiaomi/blossom/lineage_blossom.mk` remains the source template. A build-time fixup writes the selected product makefile and `AndroidProducts.mk` into the runner's synced source tree, adding the GApps or microG product include for those flavors.
 
 Fixes to the CI itself (resume logic, keep-going builds, packing `out/` on failure) belong on `main`; merge `main` into the ROM branches afterwards.
 

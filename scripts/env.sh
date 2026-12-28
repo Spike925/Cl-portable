@@ -27,7 +27,7 @@ ROM_EXPORTS=""
 # ===========================================================================
 
 export ROM_NAME ROM_RELEASE_PREFIX ROM_ROOMSERVICE ROM_VENDOR_DIR ROM_KEYS_REPO ROM_KEYS_DIR
-# Build flavor: vanilla only. buildflags.txt maps it to the
+# Build flavor: vanilla, gapps or microg. buildflags.txt maps it to the
 # ROM's variables and may set LUNCH_TARGET / BUILD_TARGET (workflow inputs win).
 export BUILD_FLAVOR="${BUILD_FLAVOR:-vanilla}"
 source "${REPO_DIR}/scripts/buildflags.sh" || return 1

@@ -39,7 +39,18 @@ if [[ -n "$PINNED" ]]; then
   sync_cmd=(repo sync -m pinned.xml "${SYNC_ARGS[@]}")
 else
   mkdir -p .repo/local_manifests
+  rm -f .repo/local_manifests/variant-*.xml
   cp "$REPO_DIR/manifests/$ROM_VERSION/"*.xml .repo/local_manifests/
+  # Lineage-based builds need an external GApps or microG project. DerpFest
+  # provides GApps itself; its microG flavor uses the shared partner_gms tree.
+  extra=""
+  if [[ "$BUILD_FLAVOR" == microg ]] || [[ "$BUILD_FLAVOR" == gapps && "$ROM_VENDOR_DIR" == vendor/lineage ]]; then
+    extra="$REPO_DIR/manifests/$ROM_VERSION/variants/${BUILD_FLAVOR}.xml"
+  fi
+  if [[ -n "$extra" ]]; then
+    [[ -f "$extra" ]] || { echo "::error::missing flavor manifest: $extra"; exit 1; }
+    cp "$extra" ".repo/local_manifests/variant-${BUILD_FLAVOR}.xml"
+  fi
   sync_cmd=(repo sync "${SYNC_ARGS[@]}")
 fi
 

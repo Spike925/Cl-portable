@@ -1,10 +1,24 @@
 # Build flags, one KEY=VALUE per line, exported before lunch and the build.
-# [all] applies to every build; [vanilla]
-WITH_GMS=false
+# [all] applies to every build; [vanilla] is added on top for the selected workflow flavor.
+# A value you set in the workflow inputs (lunch_target, build_target) always wins over this file.
+# TEMPLATE: replace with your ROM's flags. Examples (Bliss-style) are commented out.
 
-# WITH_GMS=true drops the space the device reserves for a later GApps install.
-[gapps]
-WITH_GMS=true
+[all]
+BUILD_USERNAME=Spike925
+BUILD_HOSTNAME=blossom-ci
+# BUILD_TARGET=bacon
+# LUNCH_TARGET=myrom_blossom-bp1a-userdebug
+
+[vanilla]
+WITH_GMS=false
+<<<<<<< HEAD
 
 [microg]
+# BLISS_BUILD_VARIANT=microg
+
+[gms]
 WITH_GMS=true
+# BLISS_BUILD_VARIANT=gapps
+# GAPPS_ARCH=arm64
+=======
+>>>>>>> e51ab77 (fixed rbe)

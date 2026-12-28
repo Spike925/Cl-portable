@@ -6,7 +6,7 @@
 apply_buildflags() {
   local file="${REPO_DIR}/buildflags.txt" flavor="${BUILD_FLAVOR:-vanilla}" sec line k v pass
   [[ -f "$file" ]] || return 0
-  case "$flavor" in vanilla|gapps|microg) ;; *) echo "::error::BUILD_FLAVOR must be vanilla, gapps or microg (got '$flavor')" >&2; return 1;; esac
+  case "$flavor" in vanilla) ;; *) echo "::error::BUILD_FLAVOR must be vanilla (got '$flavor')" >&2; return 1;; esac
   declare -A F=(); local -a order=()
   for pass in all "$flavor"; do
     sec=""

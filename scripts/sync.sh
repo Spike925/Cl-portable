@@ -39,7 +39,13 @@ if [[ -n "$PINNED" ]]; then
   sync_cmd=(repo sync -m pinned.xml "${SYNC_ARGS[@]}")
 else
   mkdir -p .repo/local_manifests
+  rm -f .repo/local_manifests/variant-*.xml
   cp "$REPO_DIR/manifests/$ROM_VERSION/"*.xml .repo/local_manifests/
+  # Extra source for GApps or microG on LineageOS (DerpFest ships its own GApps).
+  extra="$REPO_DIR/manifests/$ROM_VERSION/variants/${BUILD_FLAVOR:-vanilla}.xml"
+  if [[ -f "$extra" && "$ROM_VENDOR_DIR" == vendor/lineage ]]; then
+    cp "$extra" ".repo/local_manifests/variant-${BUILD_FLAVOR}.xml"
+  fi
   sync_cmd=(repo sync "${SYNC_ARGS[@]}")
 fi
 

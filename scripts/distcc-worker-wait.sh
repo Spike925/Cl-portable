@@ -21,7 +21,7 @@ while (( $(date +%s) < deadline )); do
     echo "[distcc] toolchain bundle is available"
     exit 0
   fi
-  sleep 20
+  sleep 60
 done
 
 echo "ready=false" >> "$GITHUB_OUTPUT"

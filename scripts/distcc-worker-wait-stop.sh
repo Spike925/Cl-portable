@@ -6,7 +6,7 @@ stop="$(stop_artifact_name "$stage")"
 pidfile="$RUNNER_TEMP/distccd.pid"
 
 while ! artifact_exists "$stop"; do
-  sleep 15
+  sleep 60
 done
 if [[ -s "$pidfile" ]]; then
   kill -TERM "$(cat "$pidfile")" 2>/dev/null || true

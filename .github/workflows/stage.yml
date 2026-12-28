@@ -374,10 +374,12 @@ jobs:
       - name: Wait for worker storage disks
         id: pool_workers
         if: steps.pool_key.outcome == 'success'
-        run: bash blossom-ci/scripts/pool/wait-peers.sh "${{ inputs.stage }}" 19 1200
+        run: bash blossom-ci/scripts/pool/wait-peers.sh "${{ inputs.stage }}" 19 600
 
       - name: Download worker storage addresses
-        if: steps.pool_workers.outputs.count != '' && steps.pool_workers.outputs.count != '0'
+        id: pool_download
+        if: steps.pool_workers.outputs.api_error == 'true' || (steps.pool_workers.outputs.count != '' && steps.pool_workers.outputs.count != '0')
+        continue-on-error: true
         uses: actions/download-artifact@v8
         with:
           pattern: pool-peer-stage-${{ inputs.stage }}-node-*
@@ -385,7 +387,7 @@ jobs:
           merge-multiple: true
 
       - name: Merge worker storage into out/
-        if: steps.pool_workers.outputs.count != '' && steps.pool_workers.outputs.count != '0'
+        if: steps.pool_download.outcome == 'success'
         timeout-minutes: 15
         run: bash blossom-ci/scripts/pool/join.sh "$RUNNER_TEMP/pool-peers" "$RUNNER_TEMP/pool-id"
 
@@ -395,7 +397,9 @@ jobs:
         run: bash blossom-ci/scripts/distcc-wait-workers.sh "${{ inputs.stage }}" 19 600
 
       - name: Download distributed compile worker addresses
+        id: distcc_download
         if: steps.distcc_workers.outputs.count != '' && steps.distcc_workers.outputs.count != '0'
+        continue-on-error: true
         uses: actions/download-artifact@v8
         with:
           pattern: distcc-peer-stage-${{ inputs.stage }}-node-*
@@ -403,7 +407,7 @@ jobs:
           merge-multiple: true
 
       - name: Configure distributed compile pool
-        if: steps.distcc_workers.outputs.count != '' && steps.distcc_workers.outputs.count != '0'
+        if: steps.distcc_download.outcome == 'success'
         run: bash blossom-ci/scripts/distcc-configure.sh "$RUNNER_TEMP/distcc-peers"
 
       - name: Build with stage deadline

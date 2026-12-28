@@ -9,9 +9,7 @@ deadline=$(( $(date +%s) + wait_seconds ))
 count=0
 
 while :; do
-  names="$(gh api --paginate \
-    "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" \
-    --jq '.artifacts[] | select(.expired == false) | .name' 2>/dev/null || true)"
+  names="$(artifact_names 2>/dev/null || true)"
   count=0
   for node in $(seq 1 "$expected"); do
     if grep -Fxq -- "$(peer_artifact_name "$stage" "$node")" <<<"$names"; then
@@ -20,7 +18,7 @@ while :; do
   done
   echo "[distcc] ready workers: $count/$expected"
   if (( count == expected || $(date +%s) >= deadline )); then break; fi
-  sleep 15
+  sleep 60
 done
 echo "count=$count" >> "$GITHUB_OUTPUT"
 if (( count == 0 )); then

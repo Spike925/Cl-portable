@@ -65,8 +65,6 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       RBE_CLIENT_REF: ${{ vars.RBE_CLIENT_REF }}
       NINJA_HIGHMEM_NUM_JOBS: "1"
-      # Merge worker disks into out/ (set repository variable POOLED_STORAGE to 0 to turn off).
-      POOLED_STORAGE: ${{ vars.POOLED_STORAGE || '1' }}
 
     steps:
       - name: Record job start
@@ -158,22 +156,6 @@ jobs:
             echo "joined=false" >> "$GITHUB_OUTPUT"
             echo "::warning::[distcc] coordinator could not join Tailscale; using the regular build path"
           fi
-
-      - name: Make a one-time key for worker storage
-        id: pool_key
-        if: env.POOLED_STORAGE == '1' && steps.distcc_network.outputs.joined == 'true'
-        run: |
-          mkdir -p "$RUNNER_TEMP/pool-pub"
-          ssh-keygen -q -t ed25519 -N '' -f "$RUNNER_TEMP/pool-id"
-          cp "$RUNNER_TEMP/pool-id.pub" "$RUNNER_TEMP/pool-pub/id.pub"
-
-      - name: Publish worker storage key
-        if: steps.pool_key.outcome == 'success'
-        uses: actions/upload-artifact@v7
-        with:
-          name: pool-key-stage-${{ inputs.stage }}
-          path: ${{ runner.temp }}/pool-pub
-          retention-days: 1
 
       - name: Download pinned manifest
         if: steps.meta.outputs.resume == '1'
@@ -387,20 +369,6 @@ jobs:
           path: ${{ runner.temp }}/distcc-peers
           merge-multiple: true
 
-      - name: Download worker storage addresses
-        if: steps.pool_key.outcome == 'success' && steps.distcc_workers.outputs.count != '' && steps.distcc_workers.outputs.count != '0'
-        continue-on-error: true
-        uses: actions/download-artifact@v8
-        with:
-          pattern: pool-peer-stage-${{ inputs.stage }}-node-*
-          path: ${{ runner.temp }}/pool-peers
-          merge-multiple: true
-
-      - name: Merge worker storage into out/
-        if: steps.pool_key.outcome == 'success' && steps.distcc_workers.outputs.count != '' && steps.distcc_workers.outputs.count != '0'
-        timeout-minutes: 15
-        run: blossom-ci/scripts/pool/join.sh "$RUNNER_TEMP/pool-peers" "$RUNNER_TEMP/pool-id"
-
       - name: Configure distributed compile pool
         if: steps.distcc_workers.outputs.count != '' && steps.distcc_workers.outputs.count != '0'
         run: bash blossom-ci/scripts/distcc-configure.sh "$RUNNER_TEMP/distcc-peers"
@@ -608,17 +576,10 @@ jobs:
       ROM_VERSION: "15.0"
       DEVICE: blossom
       GH_TOKEN: ${{ github.token }}
-      POOLED_STORAGE: ${{ vars.POOLED_STORAGE || '1' }}
     steps:
       - uses: actions/checkout@v7
         with:
           path: blossom-ci
-
-      - name: Free runner space
-        if: env.POOLED_STORAGE == '1'
-        uses: rokibhasansagar/slimhub_actions@main
-        with:
-          retain: vcs  # keep gh for artifact discovery
 
       - name: Check distributed compile network configuration
         id: worker_config
@@ -672,21 +633,6 @@ jobs:
         id: worker_start
         if: steps.wait_bundle.outputs.ready == 'true'
         run: bash blossom-ci/scripts/distcc-worker-start.sh "${{ matrix.node }}"
-
-      - name: Share this worker's disk
-        id: pool_share
-        if: env.POOLED_STORAGE == '1' && steps.worker_start.outputs.ready == 'true'
-        continue-on-error: true
-        run: bash blossom-ci/scripts/pool/share.sh "${{ inputs.stage }}" "${{ matrix.node }}"
-
-      - name: Publish worker storage address
-        if: steps.pool_share.outputs.ready == 'true'
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: pool-peer-stage-${{ inputs.stage }}-node-${{ matrix.node }}
-          path: ${{ runner.temp }}/peer
-          retention-days: 1
 
       - name: Publish worker address
         if: steps.worker_start.outputs.ready == 'true'

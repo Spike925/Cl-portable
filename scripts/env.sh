@@ -10,11 +10,11 @@ export ROM_VERSION="${ROM_VERSION:-15.0}"
 export DEVICE="${DEVICE:-blossom}"
 
 # ============================ EDIT FOR YOUR ROM ============================
-ROM_NAME="DerpFest"
+ROM_NAME="LineageOS"
 ROM_MANIFEST_URL="https://github.com/LineageOS/android"
 ROM_BRANCH="lineage-21.0"
 ROM_PRODUCT="lineage_blossom"
-ROM_LUNCH_TARGET="lineage_blossom-user"
+ROM_LUNCH_TARGET="lineage_blossom-ap2a-user"
 ROM_BUILD_TARGET="bacon"
 ROM_RELEASE_PREFIX="lineage-android14-blossom"
 ROM_VENDOR_DIR="vendor/lineage"

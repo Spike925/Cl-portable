@@ -13,7 +13,10 @@ df -h "$ROM_ROOT"
 # --remove-files deletes each file once it is in the stream, so out/ and its tarball never
 # both sit on the disk in full (out/ ~55G + parts ~46G overran the 102G volume).
 find "$SRC/out" -type s -delete
-tar -C "$SRC" --remove-files -cf - out | zstd -T0 -3 -q | split -b 1900M - "$ROM_ROOT/parts/out.tar.zst."
+# Archive what is inside out/, not out/ itself: with pooled storage it is a mount point.
+find out -mindepth 1 -maxdepth 1 -print0 | tar -C "$SRC" --remove-files --null -T - -cf - \
+  | zstd -T0 -3 -q | split -b 1900M - "$ROM_ROOT/parts/out.tar.zst."
+if mountpoint -q "$SRC/out"; then sudo umount -l "$SRC/out"; rm -rf "$ROM_ROOT/out-local"; fi
 rm -rf "$SRC/out"
 ls -lh "$ROM_ROOT/parts"
 du -sh "$ROM_ROOT/parts"

@@ -1,0 +1,110 @@
+name: Pooled storage test
+
+on:
+  workflow_dispatch:
+    inputs:
+      workers:
+        description: "Number of storage workers (1-19)"
+        type: number
+        default: 3
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      nodes: ${{ steps.p.outputs.nodes }}
+    steps:
+      - id: p
+        run: echo "nodes=$(python3 -c 'import json;print(json.dumps(list(range(1,max(1,min(19,int(${{ inputs.workers }})))+1))))')" >> "$GITHUB_OUTPUT"
+
+  worker:
+    needs: plan
+    name: storage ${{ matrix.node }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ${{ fromJSON(needs.plan.outputs.nodes) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NODE: ${{ matrix.node }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:github-runner
+          hostname: pool-${{ github.run_id }}-n${{ matrix.node }}
+      - name: Wait for the main runner's key
+        run: source scripts/pool/common.sh; wait_artifact pool-key 600
+      - uses: actions/download-artifact@v8
+        with:
+          name: pool-key
+          path: ${{ runner.temp }}/key
+      - run: scripts/pool/worker.sh "$RUNNER_TEMP/key/id.pub"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pool-peer-${{ matrix.node }}
+          path: ${{ runner.temp }}/peer
+          retention-days: 1
+      - name: Serve until the test is over
+        run: source scripts/pool/common.sh; wait_artifact pool-stop 900 || true
+
+  main:
+    needs: plan
+    name: main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:github-runner
+          hostname: pool-${{ github.run_id }}-main
+      - name: Make a one-time SSH key
+        run: |
+          mkdir -p "$RUNNER_TEMP/pub"
+          ssh-keygen -q -t ed25519 -N '' -f "$RUNNER_TEMP/id"
+          cp "$RUNNER_TEMP/id.pub" "$RUNNER_TEMP/pub/"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pool-key
+          path: ${{ runner.temp }}/pub
+          retention-days: 1
+      - name: Wait for the workers
+        run: |
+          source scripts/pool/common.sh
+          for n in $(echo '${{ needs.plan.outputs.nodes }}' | tr -d '[]' | tr ',' ' '); do
+            wait_artifact "pool-peer-$n" 300 || echo "::warning::worker $n did not appear"
+          done
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pool-peer-*
+          path: ${{ runner.temp }}/peers
+          merge-multiple: true
+      - name: Merge the disks
+        run: scripts/pool/mount.sh "$RUNNER_TEMP/peers" "$RUNNER_TEMP/id" "$RUNNER_TEMP/merged"
+      - name: Test the merged folder
+        run: scripts/pool/test.sh "$RUNNER_TEMP/merged"
+      - name: Unmount
+        if: always()
+        run: |
+          sudo umount -l "$RUNNER_TEMP/merged" 2>/dev/null || true
+          for d in "$RUNNER_TEMP"/branches/*; do fusermount3 -uz "$d" 2>/dev/null || true; done
+          echo stop > "$RUNNER_TEMP/stop"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pool-stop
+          path: ${{ runner.temp }}/stop
+          retention-days: 1

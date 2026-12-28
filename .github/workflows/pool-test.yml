@@ -95,12 +95,13 @@ jobs:
       - name: Merge the disks
         run: scripts/pool/mount.sh "$RUNNER_TEMP/peers" "$RUNNER_TEMP/id" "$RUNNER_TEMP/merged"
       - name: Test the merged folder
-        run: scripts/pool/test.sh "$RUNNER_TEMP/merged"
+        timeout-minutes: 12
+        run: scripts/pool/test.sh "$RUNNER_TEMP/merged" "$RUNNER_TEMP/peers"
       - name: Unmount
         if: always()
         run: |
           sudo umount -l "$RUNNER_TEMP/merged" 2>/dev/null || true
-          for d in "$RUNNER_TEMP"/branches/*; do fusermount3 -uz "$d" 2>/dev/null || true; done
+          for d in "$RUNNER_TEMP"/branches/*; do timeout 20 fusermount3 -uz "$d" 2>/dev/null || true; done
           echo stop > "$RUNNER_TEMP/stop"
       - uses: actions/upload-artifact@v7
         if: always()

@@ -374,7 +374,7 @@ jobs:
       - name: Wait for worker storage disks
         id: pool_workers
         if: steps.pool_key.outcome == 'success'
-        run: bash blossom-ci/scripts/pool/wait-peers.sh "${{ inputs.stage }}" 19 600
+        run: bash blossom-ci/scripts/pool/wait-peers.sh "${{ inputs.stage }}" 19 1200
 
       - name: Download worker storage addresses
         if: steps.pool_workers.outputs.count != '' && steps.pool_workers.outputs.count != '0'

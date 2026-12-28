@@ -4,11 +4,8 @@ set -euo pipefail
 stage="${1:?stage is required}"
 expected="${2:-19}"
 wait_seconds="${3:-600}"
-quiet_seconds="${4:-90}"
 prefix="pool-peer-stage-${stage}-node-"
 deadline=$((SECONDS + wait_seconds))
-last_count=-1
-last_change=$SECONDS
 
 count_peers() {
   gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100" \
@@ -21,13 +18,6 @@ while (( SECONDS < deadline )); do
   [[ "$count" =~ ^[0-9]+$ ]] || count=0
   echo "[pool] worker storage endpoints ready: $count/$expected"
   (( count >= expected )) && break
-  if (( count != last_count )); then
-    last_count="$count"
-    last_change=$SECONDS
-  elif (( SECONDS - last_change >= quiet_seconds )); then
-    echo "[pool] peer count has been stable for ${quiet_seconds}s; continuing with available disks"
-    break
-  fi
   sleep 20
 done
 

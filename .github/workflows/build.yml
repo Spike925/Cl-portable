@@ -59,9 +59,9 @@ on:
         type: boolean
         default: true
       pooled_storage:
-        description: "Pool worker disks for build output after local repo sync; requires Tailscale OAuth secrets"
+        description: "Experimental, can hang lunch: pool worker disks for build output; requires Tailscale OAuth secrets"
         type: boolean
-        default: true
+        default: false
 
 permissions:
   actions: read

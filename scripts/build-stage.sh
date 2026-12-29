@@ -12,6 +12,16 @@ RESUMED="${2:-0}"
 TARGET="${3:-$BUILD_TARGET}"
 cd "$SRC"
 
+# A stuck lunch once held the job until GitHub killed it. Try it in a child shell
+# with a time limit first, so a hang fails in minutes and names itself.
+probe=0
+timeout -k 30 "${LUNCH_TIMEOUT:-900}" bash -c 'source "$REPO_DIR/scripts/lunch.sh"' || probe=$?
+if (( probe == 124 || probe == 137 )); then
+  echo "::error::lunch did not finish in time (check the out/ mount if pooled storage is on)"
+  echo failed > "$ROM_ROOT/status"
+  exit 0
+fi
+
 set +u
 if ! source "$REPO_DIR/scripts/lunch.sh"; then
   echo failed > "$ROM_ROOT/status"

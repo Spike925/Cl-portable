@@ -2,8 +2,8 @@
 # Manual mode: everything is prepared, nothing is built. Open SSH and wait for the user.
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
-END=$(( JOB_START + 330 * 60 ))   # leaves time to upload before the 355 min job limit
-rm -f /tmp/ci-stop
+END=$(( JOB_START + 320 * 60 ))   # leaves 35 min to save out/ before the 355 min job limit
+rm -f /tmp/ci-stop /tmp/ci-abort
 
 sudo apt-get install -y -qq tmux >/dev/null
 
@@ -15,6 +15,8 @@ sudo apt-get install -y -qq tmux >/dev/null
     [[ -z "${!v:-}" ]] || printf 'export %s=%q\n' "$v" "${!v}"
   done
   printf 'export ROM_END=%q\n' "$END"
+  # Stage 2 onwards starts from the previous stage's restored out/.
+  printf 'export ROM_RESUMED=%q\n' "$(( STAGE > 1 ))"
 } > "$HOME/.rom-env"
 printf '\nsource ~/.rom-env && cd "$SRC"\n' >> "$HOME/.bashrc"
 
@@ -22,15 +24,23 @@ sudo tee /usr/local/bin/rom >/dev/null <<'ROM'
 #!/usr/bin/env bash
 source /home/runner/.rom-env
 case "${1:-}" in
-  build) bash "$REPO_DIR/scripts/build-stage.sh" $(( ROM_END - 300 )) 0 "${2:-$BUILD_TARGET}"
-         echo "result: $(cat "$ROM_ROOT/status")" ;;
+  build) resumed=0
+         # Reset source times only once, so later edits are still picked up.
+         [[ "$ROM_RESUMED" == 1 && ! -e /tmp/rom-mtimes-reset ]] && resumed=1 && touch /tmp/rom-mtimes-reset
+         bash "$REPO_DIR/scripts/build-stage.sh" $(( ROM_END - 300 )) "$resumed" "${2:-$BUILD_TARGET}"
+         result="$(cat "$ROM_ROOT/status")"; echo "result: $result"
+         if [[ "$result" == timeout ]]; then
+           echo '["SENDING THE SAVED OUTPUT TO THE NEXT STAGE"]'
+           touch /tmp/ci-stop
+         fi ;;
   space) df -h "$ROM_ROOT" "$SRC/out" 2>/dev/null; echo "minutes left: $(( (ROM_END - $(date +%s)) / 60 ))" ;;
   pool-off) # Back to local out/. Files already written to worker disks are lost.
          [[ -d "$ROM_ROOT/.pool-local/out" ]] || { echo "pool is not in use"; exit 0; }
          sudo pkill -9 mergerfs   # first: a stuck mount blocks every command that touches it
          sudo umount -l "$SRC/out" && rmdir "$SRC/out" && mv "$ROM_ROOT/.pool-local/out" "$SRC/out" && echo "out/ is local now" ;;
-  done)  touch /tmp/ci-stop; echo "closing: a finished ROM zip will be uploaded" ;;
-  *)     echo "usage: rom build [target] | rom space | rom pool-off | rom done" ;;
+  done)  touch /tmp/ci-stop; echo "closing: a ROM zip is uploaded; an unfinished build goes to the next stage" ;;
+  stop)  touch /tmp/ci-abort /tmp/ci-stop; echo "closing without a next stage" ;;
+  *)     echo "usage: rom build [target] | rom space | rom pool-off | rom done | rom stop" ;;
 esac
 ROM
 sudo chmod 755 /usr/local/bin/rom
@@ -57,5 +67,13 @@ status=shell
 for zip in "$SRC/out/target/product/$DEVICE"/*.zip; do
   [[ -f "$zip" && "$zip" != *target_files* && "$zip" != *-ota-* ]] && status=done
 done
+[[ -e /tmp/ci-abort && "$status" == timeout ]] && status=shell
 echo "$status" > "$ROM_ROOT/status"
+if [[ "$status" == timeout ]]; then
+  msg='["SENDING THE SAVED OUTPUT TO THE NEXT STAGE"]'
+  echo "$msg"
+  for tty in /dev/pts/[0-9]*; do   # show it in every open SSH terminal
+    printf '\n%s\n' "$msg" | timeout 5 sudo tee "$tty" >/dev/null 2>&1 || true
+  done
+fi
 echo "[shell] session closed, status=$status"

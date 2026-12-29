@@ -46,6 +46,9 @@ on:
       done:
         description: "true when the ROM ZIP was built"
         value: ${{ jobs.build.outputs.done }}
+      status:
+        description: "done, timeout, failed or shell"
+        value: ${{ jobs.build.outputs.status }}
 
 jobs:
   build:
@@ -54,6 +57,7 @@ jobs:
     timeout-minutes: 355
     outputs:
       done: ${{ steps.result.outputs.done }}
+      status: ${{ steps.result.outputs.status }}
     env:
       ROM_ROOT: /home/runner/rom
       ROM_VERSION: "15.0"

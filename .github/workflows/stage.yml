@@ -138,6 +138,10 @@ jobs:
           [[ -n "$TS_OAUTH_CLIENT_ID" ]] || { echo "::error::Missing repository secret TS_OAUTH_CLIENT_ID"; exit 1; }
           [[ -n "$TS_OAUTH_SECRET" ]] || { echo "::error::Missing repository secret TS_OAUTH_SECRET"; exit 1; }
           [[ -n "$CI_SSH_PUBLIC_KEY" ]] || { echo "::error::Missing repository secret CI_SSH_PUBLIC_KEY"; exit 1; }
+          # Check the key now, not after 30 minutes of setup.
+          key="$(printf '%s\n' "$CI_SSH_PUBLIC_KEY" | tr -d '\r' | sed '/^[[:space:]]*$/d')"
+          [[ "$key" != *$'\n'* ]] && ssh-keygen -l -f - <<<"$key" >/dev/null 2>&1 \
+            || { echo "::error::CI_SSH_PUBLIC_KEY must be one public-key line (the contents of your .pub file)"; exit 1; }
 
       - name: Join private Tailscale network
         if: inputs.debug_terminal || steps.distcc_config.outputs.enabled == 'true'

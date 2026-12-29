@@ -4,7 +4,8 @@
 set -euo pipefail
 
 SSH_USER="ci-debug"
-PUBLIC_KEY="${CI_SSH_PUBLIC_KEY:-}"
+# Ignore Windows line endings and blank lines around the key.
+PUBLIC_KEY="$(printf '%s\n' "${CI_SSH_PUBLIC_KEY:-}" | tr -d '\r' | sed '/^[[:space:]]*$/d')"
 
 if [[ -z "$PUBLIC_KEY" ]]; then
   echo "::error::Missing CI_SSH_PUBLIC_KEY repository secret."

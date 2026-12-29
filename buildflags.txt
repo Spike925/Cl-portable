@@ -7,7 +7,7 @@ BUILD_USERNAME=Spike925
 BUILD_HOSTNAME=blossom-ci
 # BUILD_TARGET=bacon
 # LUNCH_TARGET=myrom_blossom-bp1a-userdebug
-NINJA_REMOTE_NUM_JOBS=50
+NINJA_REMOTE_NUM_JOBS=32
 
 [vanilla]
 WITH_GMS=false

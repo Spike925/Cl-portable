@@ -26,7 +26,8 @@ case "${1:-}" in
          echo "result: $(cat "$ROM_ROOT/status")" ;;
   space) df -h "$ROM_ROOT" "$SRC/out" 2>/dev/null; echo "minutes left: $(( (ROM_END - $(date +%s)) / 60 ))" ;;
   pool-off) # Back to local out/. Files already written to worker disks are lost.
-         mountpoint -q "$SRC/out" || { echo "pool is not mounted"; exit 0; }
+         [[ -d "$ROM_ROOT/.pool-local/out" ]] || { echo "pool is not in use"; exit 0; }
+         sudo pkill -9 mergerfs   # first: a stuck mount blocks every command that touches it
          sudo umount -l "$SRC/out" && rmdir "$SRC/out" && mv "$ROM_ROOT/.pool-local/out" "$SRC/out" && echo "out/ is local now" ;;
   done)  touch /tmp/ci-stop; echo "closing: a finished ROM zip will be uploaded" ;;
   *)     echo "usage: rom build [target] | rom space | rom pool-off | rom done" ;;

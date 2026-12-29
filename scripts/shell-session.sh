@@ -52,6 +52,8 @@ MSG
 while [[ ! -e /tmp/ci-stop ]] && (( $(date +%s) < END )); do sleep 15; done
 
 status=shell
+# A build that ran but did not finish is saved, so the Build workflow can resume it.
+[[ -d "$SRC/out/soong" ]] && status=timeout
 for zip in "$SRC/out/target/product/$DEVICE"/*.zip; do
   [[ -f "$zip" && "$zip" != *target_files* && "$zip" != *-ota-* ]] && status=done
 done

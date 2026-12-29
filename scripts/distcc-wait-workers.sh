@@ -18,7 +18,7 @@ while :; do
   done
   echo "[distcc] ready workers: $count/$expected"
   if (( count == expected || $(date +%s) >= deadline )); then break; fi
-  sleep 60
+  sleep 15
 done
 echo "count=$count" >> "$GITHUB_OUTPUT"
 if (( count == 0 )); then

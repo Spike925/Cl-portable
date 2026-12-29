@@ -16,8 +16,8 @@ worker_ip="$(tailscale ip -4 2>/dev/null | head -n1)"
 [[ "$coordinator_ip" =~ ^100\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::[distcc] invalid coordinator address"; exit 1; }
 [[ "$worker_ip" =~ ^100\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::[distcc] worker has no Tailscale address"; exit 1; }
 
-slots="$(nproc)"
-(( slots > 4 )) && slots=4
+slots=$(( $(nproc) + 1 ))
+(( slots > 6 )) && slots=6
 pidfile="$RUNNER_TEMP/distccd.pid"
 logfile="$RUNNER_TEMP/distccd.log"
 cd "$SRC"

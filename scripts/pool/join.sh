@@ -95,7 +95,7 @@ if (( ${#mounted[@]} == 0 )); then
 fi
 
 if ! timeout 60 sudo mergerfs -o \
-    "allow_other,use_ino,category.create=mfs,minfreespace=8G,moveonenospc=true,cache.files=partial,dropcacheonclose=true" \
+    "allow_other,use_ino,category.create=ff,minfreespace=8G,moveonenospc=true,cache.files=partial,dropcacheonclose=true" \
     "$branches" "$mountpoint"; then
   echo "::warning::[pool] mergerfs could not mount; keeping local out/"
   restore_local

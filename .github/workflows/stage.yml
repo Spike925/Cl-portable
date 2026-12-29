@@ -18,6 +18,7 @@ on:
       use_rbe: { type: boolean, required: false, default: false }
       distributed_compile: { type: boolean, required: false, default: false }
       pooled_storage: { type: boolean, required: false, default: false }
+      shell_only: { type: boolean, required: false, default: false }
     secrets:
       KEYS_PASSPHRASE:
         required: false
@@ -198,14 +199,14 @@ jobs:
           retention-days: 7
 
       - name: Start private SSH terminal
-        if: inputs.debug_terminal
+        if: inputs.debug_terminal && !inputs.shell_only
         env:
           CI_SSH_PUBLIC_KEY: ${{ secrets.CI_SSH_PUBLIC_KEY }}
           STAGE: ${{ inputs.stage }}
         run: bash blossom-ci/scripts/start-debug-ssh.sh
 
       - name: Start private system dashboard
-        if: inputs.debug_terminal
+        if: inputs.debug_terminal && !inputs.shell_only
         run: bash blossom-ci/scripts/start-dashboard.sh
 
       - name: Record runtime of earlier runs
@@ -410,14 +411,17 @@ jobs:
         if: steps.distcc_download.outcome == 'success'
         run: bash blossom-ci/scripts/distcc-configure.sh "$RUNNER_TEMP/distcc-peers"
 
-      - name: Build with stage deadline
+      - name: ${{ inputs.shell_only && 'SSH session (you run the build)' || 'Build with stage deadline' }}
         env:
+          SHELL_ONLY: ${{ inputs.shell_only }}
+          CI_SSH_PUBLIC_KEY: ${{ inputs.shell_only && secrets.CI_SSH_PUBLIC_KEY || '' }}
           RBE_API_KEY: ${{ inputs.use_rbe && secrets.RBE_API_KEY || '' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           AOSP_TRACKER_DIR: ${{ github.workspace }}/aosp-tracker
           DEBUG_TERMINAL: ${{ inputs.debug_terminal }}
         run: |
+          if [[ "$SHELL_ONLY" == true ]]; then exec bash blossom-ci/scripts/shell-session.sh; fi
           DEADLINE=$(( JOB_START + ${{ inputs.build_minutes }} * 60 ))
           RESUMED=0
           [[ "${{ steps.meta.outputs.resume }}" == 1 ]] && RESUMED=1

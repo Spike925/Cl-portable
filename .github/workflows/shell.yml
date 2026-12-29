@@ -1,0 +1,47 @@
+name: ROM shell (manual build)
+run-name: ROM shell (${{ inputs.variant }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "Build flavor"
+        type: choice
+        options: [vanilla, gapps, microg]
+        default: vanilla
+      pooled_storage:
+        description: "Merge the 19 workers' disks into out/"
+        type: boolean
+        default: true
+
+permissions:
+  actions: read
+  contents: write
+  statuses: write
+
+concurrency:
+  group: blossom-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  shell:
+    uses: ./.github/workflows/stage.yml
+    with:
+      stage: 1
+      variant: ${{ inputs.variant }}
+      debug_terminal: true
+      shell_only: true
+      distributed_compile: true
+      pooled_storage: ${{ inputs.pooled_storage }}
+    secrets:
+      TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      KEYS_PASSPHRASE: ${{ secrets.KEYS_PASSPHRASE }}
+      TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+      CI_SSH_PUBLIC_KEY: ${{ secrets.CI_SSH_PUBLIC_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+      SF_USER: ${{ secrets.SF_USER }}
+      SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+      RBE_API_KEY: ${{ secrets.RBE_API_KEY }}

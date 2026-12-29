@@ -13,7 +13,8 @@ df -h "$ROM_ROOT"
 # --remove-files deletes each file once it is in the stream, so out/ and its tarball never
 # both sit on the disk in full (out/ ~55G + parts ~46G overran the 102G volume).
 find "$SRC/out" -type s -delete
-tar -C "$SRC" --remove-files -cf - out | zstd -T0 -3 -q | split -b 1900M - "$ROM_ROOT/parts/out.tar.zst."
+# Archive the entries inside out/, not out itself: tar cannot remove a mount point.
+find out -mindepth 1 -maxdepth 1 -print0 | tar -C "$SRC" --remove-files --null -T - -cf - | zstd -T0 -3 -q | split -b 1900M - "$ROM_ROOT/parts/out.tar.zst."
 # When worker storage is pooled, out/ is a FUSE mountpoint. Leave the empty
 # mountpoint in place; the workflow detaches it after the artifact is uploaded.
 if ! mountpoint -q "$SRC/out"; then rm -rf "$SRC/out"; fi

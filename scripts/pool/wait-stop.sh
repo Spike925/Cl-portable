@@ -5,5 +5,5 @@ source "$(dirname "$0")/common.sh"
 stage="${1:?stage is required}"
 stop="pool-stop-stage-$stage"
 
-while ! artifact_exists "$stop"; do sleep 60; done
+while ! artifact_exists "$stop"; do sleep 180; done
 echo "[pool] coordinator stop requested"

@@ -40,6 +40,13 @@ MNT_FREE_MB="$(df --output=avail -B1M /mnt | tail -1 | xargs)"
 IMGS=()
 if [[ "$ROOT_DEV" == "$MNT_DEV" ]]; then
   ROOT_IMG_MB=$((ROOT_FREE_MB - ROOT_RESERVE_MB))
+  # Runners without the extra cleanup have less free space: give the workspace its
+  # minimum and leave disk swap a smaller share (never below 16 GiB of reserve).
+  if (( ROOT_IMG_MB < MIN_WORKSPACE_MB && ROOT_FREE_MB - MIN_WORKSPACE_MB >= 16384 )); then
+    ROOT_IMG_MB="$MIN_WORKSPACE_MB"
+    ROOT_RESERVE_MB=$((ROOT_FREE_MB - MIN_WORKSPACE_MB))
+    echo "Low free space: host reserve reduced to ${ROOT_RESERVE_MB} MiB"
+  fi
   if (( ROOT_IMG_MB < MIN_WORKSPACE_MB )); then
     echo "Not enough room for the ROM workspace: ${ROOT_IMG_MB} MiB available; need at least ${MIN_WORKSPACE_MB} MiB after the ${ROOT_RESERVE_MB} MiB host reserve." >&2
     exit 1

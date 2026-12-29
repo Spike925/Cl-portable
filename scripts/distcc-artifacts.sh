@@ -16,7 +16,7 @@ artifact_names_refresh() {
 
   _ARTIFACT_FETCH_AT="$now"
   if names="$(gh api --paginate \
-      "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" \
+      "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100" \
       --jq '.artifacts[] | select(.expired == false) | .name' 2>/dev/null)"; then
     _ARTIFACT_NAMES="$names"
     _ARTIFACT_FETCH_FAILED=0

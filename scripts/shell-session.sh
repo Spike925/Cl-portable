@@ -37,6 +37,7 @@ if [[ "${ROM_RBE:-0}" == 1 ]]; then   # BuildBuddy instead of the distcc workers
 fi
 case "${1:-}" in
   build) resumed=0
+         rm -f "$ROM_ROOT/status"   # the tracker reads this to report the result
          # Reset source times only once, so later edits are still picked up.
          [[ "$ROM_RESUMED" == 1 && ! -e /tmp/rom-mtimes-reset ]] && resumed=1 && touch /tmp/rom-mtimes-reset
          bash "$REPO_DIR/scripts/build-stage.sh" $(( ROM_END - 300 )) "$resumed" "${2:-$BUILD_TARGET}"
@@ -60,6 +61,7 @@ sudo chmod 755 /usr/local/bin/rom
 printf '#!/bin/sh\nROM_RBE=1 exec rom build "$@"\n' | sudo tee /usr/local/bin/rbe_auto >/dev/null
 sudo chmod 755 /usr/local/bin/rbe_auto
 
+bash "$REPO_DIR/scripts/start-tracker.sh" || true
 bash "$REPO_DIR/scripts/start-debug-ssh.sh"
 IP="$(tailscale ip -4 | head -n1)"
 cat <<MSG

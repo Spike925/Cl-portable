@@ -107,6 +107,19 @@ jobs:
             tail -n 160 "$ROM_ROOT/src/out/error.log" 2>/dev/null || true
             exit 1
           fi
+      - name: Pack and upload Soong output links
+        if: success()
+        env:
+          GOFILE_TOKEN: ${{ secrets.GOFILE_TOKEN }}
+        run: bash blossom-ci/scripts/export-soong.sh
+      - name: Upload Soong output artifact
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: soong-output-${{ github.run_id }}
+          path: /home/runner/rom/soong-export/*
+          retention-days: 14
+          if-no-files-found: warn
       - name: List all duplicate modules (Kati stops at the first one)
         if: failure()
         run: |

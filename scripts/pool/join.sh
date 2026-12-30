@@ -8,7 +8,6 @@ key="${2:?private key is required}"
 mountpoint="$SRC/out"
 local_out="$ROM_ROOT/.pool-local/out"
 mounts="$RUNNER_TEMP/pool-branches"
-branches="$local_out"
 mounted=()
 nodes=()
 ips=()
@@ -25,7 +24,7 @@ restore_local() {
 
 mkdir -p "$mounts" "$HOME/.ssh"
 chmod 700 "$HOME/.ssh"
-if ! sudo apt-get update -qq || ! sudo apt-get install -y -qq --no-install-recommends sshfs mergerfs >/dev/null; then
+if ! sudo apt-get update -qq || ! sudo apt-get install -y -qq --no-install-recommends sshfs mergerfs attr >/dev/null; then
   echo "::warning::[pool] could not install storage tools; keeping local out/"
   exit 0
 fi
@@ -78,7 +77,6 @@ for pid in "${pids[@]}"; do wait "$pid" || true; done
 
 for i in "${!nodes[@]}"; do
   if mountpoint -q "${targets[$i]}"; then
-    branches+=":${targets[$i]}"
     mounted+=("${targets[$i]}")
     echo "[pool] mounted worker ${nodes[$i]} (${ips[$i]})"
   else
@@ -96,7 +94,7 @@ fi
 
 if ! timeout 60 sudo mergerfs -o \
     "allow_other,use_ino,category.create=ff,minfreespace=8G,moveonenospc=true,cache.files=partial,dropcacheonclose=true" \
-    "$branches" "$mountpoint"; then
+    "$local_out" "$mountpoint"; then
   echo "::warning::[pool] mergerfs could not mount; keeping local out/"
   restore_local
   for target in "${mounted[@]}"; do sudo umount -l "$target" 2>/dev/null || true; done
@@ -111,5 +109,8 @@ if ! timeout 60 bash -c 'probe="$1/.pool-probe-$$"; : > "$probe" && rm -f "$prob
 fi
 
 echo "POOL_STORAGE_ACTIVE=1" >> "$GITHUB_ENV"
-echo "[pool] out/ spans local storage and ${#mounted[@]} worker disks"
-df -h "$mountpoint"
+printf '%s\n' "${mounted[@]}" > "$ROM_ROOT/.pool-remotes"
+nohup bash "$(dirname "$0")/overflow.sh" "$mountpoint" "$local_out" "$ROM_ROOT/.pool-remotes" \
+  > "$ROM_ROOT/pool-overflow.log" 2>&1 < /dev/null &
+echo "[pool] out/ is local; ${#mounted[@]} worker disks on standby until local space runs low"
+df -h "$mountpoint" "${mounted[@]}"

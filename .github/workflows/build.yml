@@ -59,7 +59,7 @@ on:
         type: boolean
         default: true
       pooled_storage:
-        description: "Experimental, can hang lunch: pool worker disks for build output; requires Tailscale OAuth secrets"
+        description: "Keep worker disks on standby for build output, used when local space runs low; requires Tailscale OAuth secrets"
         type: boolean
         default: false
 

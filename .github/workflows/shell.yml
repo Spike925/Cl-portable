@@ -10,9 +10,9 @@ on:
         options: [vanilla, gapps, microg]
         default: vanilla
       pooled_storage:
-        description: "Experimental, has hung lunch: merge the worker disks into out/"
+        description: "Keep the worker disks on standby for out/; used only when local space runs low"
         type: boolean
-        default: false
+        default: true
 
 permissions:
   actions: read

@@ -34,13 +34,14 @@ case "${1:-}" in
            touch /tmp/ci-stop
          fi ;;
   space) df -h "$ROM_ROOT" "$SRC/out" 2>/dev/null; echo "minutes left: $(( (ROM_END - $(date +%s)) / 60 ))" ;;
+  pool-on) bash "$REPO_DIR/scripts/pool/overflow.sh" "$SRC/out" "$ROM_ROOT/.pool-local/out" "$ROM_ROOT/.pool-remotes" now ;;
   pool-off) # Back to local out/. Files already written to worker disks are lost.
          [[ -d "$ROM_ROOT/.pool-local/out" ]] || { echo "pool is not in use"; exit 0; }
          sudo pkill -9 mergerfs   # first: a stuck mount blocks every command that touches it
          sudo umount -l "$SRC/out" && rmdir "$SRC/out" && mv "$ROM_ROOT/.pool-local/out" "$SRC/out" && echo "out/ is local now" ;;
   done)  touch /tmp/ci-stop; echo "closing: a ROM zip is uploaded; an unfinished build goes to the next stage" ;;
   stop)  touch /tmp/ci-abort /tmp/ci-stop; echo "closing without a next stage" ;;
-  *)     echo "usage: rom build [target] | rom space | rom pool-off | rom done | rom stop" ;;
+  *)     echo "usage: rom build [target] | rom space | rom pool-on | rom pool-off | rom done | rom stop" ;;
 esac
 ROM
 sudo chmod 755 /usr/local/bin/rom

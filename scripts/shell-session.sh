@@ -5,7 +5,12 @@ source "$(dirname "$0")/env.sh"
 END=$(( JOB_START + 320 * 60 ))   # leaves 35 min to save out/ before the 355 min job limit
 rm -f /tmp/ci-stop /tmp/ci-abort
 
-sudo apt-get install -y -qq tmux >/dev/null
+sudo apt-get install -y -qq tmux byobu >/dev/null
+mkdir -p "$HOME/.byobu"
+printf 'set -g mouse on\nset -g history-limit 100000\n' | tee -a "$HOME/.byobu/.tmux.conf" >> "$HOME/.tmux.conf"
+if [[ -n "${RBE_API_KEY:-}" ]]; then
+  (umask 077; printf '%s\n' "$RBE_API_KEY" > "$HOME/.rbe-key")
+fi
 
 # Give the SSH shell the same settings the workflow steps have.
 {
@@ -23,6 +28,13 @@ printf '\nsource ~/.rom-env && cd "$SRC"\n' >> "$HOME/.bashrc"
 sudo tee /usr/local/bin/rom >/dev/null <<'ROM'
 #!/usr/bin/env bash
 source /home/runner/.rom-env
+BUILD_JOBS="${JOBS:-${BUILD_JOBS:-$(nproc)}}"; export BUILD_JOBS LIVE_STATUS=1
+if [[ "${ROM_RBE:-0}" == 1 ]]; then   # BuildBuddy instead of the distcc workers
+  [[ -s "$HOME/.rbe-key" ]] || { echo "no RBE_API_KEY secret in this session"; exit 1; }
+  unset DISTCC_ACTIVE DISTCC_HOSTS CC_WRAPPER CXX_WRAPPER
+  RBE_API_KEY="$(cat "$HOME/.rbe-key")"; export RBE_API_KEY
+  BUILD_JOBS="${JOBS:-$(nproc)}"
+fi
 case "${1:-}" in
   build) resumed=0
          # Reset source times only once, so later edits are still picked up.
@@ -45,6 +57,8 @@ case "${1:-}" in
 esac
 ROM
 sudo chmod 755 /usr/local/bin/rom
+printf '#!/bin/sh\nROM_RBE=1 exec rom build "$@"\n' | sudo tee /usr/local/bin/rbe_auto >/dev/null
+sudo chmod 755 /usr/local/bin/rbe_auto
 
 bash "$REPO_DIR/scripts/start-debug-ssh.sh"
 IP="$(tailscale ip -4 | head -n1)"
@@ -53,8 +67,8 @@ cat <<MSG
 ==================== READY: nothing is building ====================
   ssh ci-debug@$IP
   sudo -u runner -i
-  tmux new -A -s rom        # keeps your build alive if SSH drops
-  rom build                 # or: source build/envsetup.sh; lunch $LUNCH_TARGET; m $BUILD_TARGET
+  byobu                     # keeps the build alive; scroll with the mouse or F7
+  rom build                 # distcc workers; rbe_auto uses BuildBuddy instead; or: source build/envsetup.sh; lunch $LUNCH_TARGET; m $BUILD_TARGET
   rom done                  # when finished
   Session closes in $(( (END - $(date +%s)) / 60 )) minutes.
 ====================================================================

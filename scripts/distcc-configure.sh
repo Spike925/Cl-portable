@@ -63,12 +63,12 @@ if [[ -f "$SRC/$cxx_probe" ]]; then
 fi
 
 # No localhost slots: the main runner is busy preprocessing and with Java and Rust.
-DISTCC_HOSTS="$DISTCC_HOSTS --randomize --localslots_cpp=$(nproc)"
+DISTCC_HOSTS="$DISTCC_HOSTS --randomize --localslots_cpp=$(( $(nproc) * 2 ))"
 # Soong drops DISTCC_HOSTS from the ninja environment; the hosts file survives.
 mkdir -p "$HOME/.distcc"
 printf '%s\n' "$DISTCC_HOSTS" > "$HOME/.distcc/hosts"
 printf 'DISTCC_HOSTS=%s\n' "$DISTCC_HOSTS" >> "$GITHUB_ENV"
-max_jobs="${DISTCC_MAX_JOBS:-64}"
+max_jobs="${DISTCC_MAX_JOBS:-80}"
 jobs=$((total_slots + 2))
 (( jobs > max_jobs )) && jobs="$max_jobs"
 printf 'BUILD_JOBS=%s\n' "$jobs" >> "$GITHUB_ENV"

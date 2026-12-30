@@ -30,6 +30,7 @@ jobs:
       stage: 1
       variant: ${{ inputs.variant }}
       debug_terminal: true
+      use_rbe: true
       shell_only: true
       distributed_compile: true
       pooled_storage: ${{ inputs.pooled_storage }}
@@ -53,6 +54,7 @@ jobs:
       stage: 2
       variant: ${{ inputs.variant }}
       debug_terminal: true
+      use_rbe: true
       shell_only: true
       distributed_compile: true
       pooled_storage: ${{ inputs.pooled_storage }}
@@ -76,6 +78,7 @@ jobs:
       stage: 3
       variant: ${{ inputs.variant }}
       debug_terminal: true
+      use_rbe: true
       shell_only: true
       distributed_compile: true
       pooled_storage: ${{ inputs.pooled_storage }}
@@ -99,6 +102,7 @@ jobs:
       stage: 4
       variant: ${{ inputs.variant }}
       debug_terminal: true
+      use_rbe: true
       shell_only: true
       distributed_compile: true
       pooled_storage: ${{ inputs.pooled_storage }}

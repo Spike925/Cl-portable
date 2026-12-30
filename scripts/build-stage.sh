@@ -84,8 +84,14 @@ mkdir -p "$ROM_ROOT/diagnostics"
 BUILD_LOG="$ROM_ROOT/diagnostics/build.log"
 : > "$BUILD_LOG"
 "$REPO_DIR/scripts/progress.sh" start || true
-timeout -s INT -k 600 "$SECS" build/soong/soong_ui.bash --make-mode "$TARGET" -j"$JOBS" -k 2>&1 | tee -a "$BUILD_LOG"
-rc=${PIPESTATUS[0]}
+if [[ "${LIVE_STATUS:-0}" == 1 && -t 1 ]]; then
+  # script(1) gives the build a real terminal, so progress stays on one line.
+  script -qefac "$(printf '%q ' timeout -s INT -k 600 "$SECS" build/soong/soong_ui.bash --make-mode "$TARGET" "-j$JOBS" -k)" "$BUILD_LOG"
+  rc=$?
+else
+  timeout -s INT -k 600 "$SECS" build/soong/soong_ui.bash --make-mode "$TARGET" -j"$JOBS" -k 2>&1 | tee -a "$BUILD_LOG"
+  rc=${PIPESTATUS[0]}
+fi
 set -e
 rbe_cleanup
 "$REPO_DIR/scripts/progress.sh" stop || true

@@ -58,6 +58,16 @@ export GOMEMLIMIT="${GOMEMLIMIT:-7GiB}"
 export GOGC="${GOGC:-50}"
 "$REPO_DIR/scripts/mem-guard.sh" start || true
 
+# soong_build is started with `env -i`, so the GOGC exported above never reaches it.
+# Write it into soong_ui's launch env: collect garbage sooner = less swapping.
+SOONG_GO="$SRC/build/soong/ui/build/soong.go"
+if sed -i "s|invocationEnv := make(map\[string\]string)|invocationEnv := map[string]string{\"GOGC\": \"${SOONG_GOGC:-40}\"}|" "$SOONG_GO" 2>/dev/null \
+   && grep -q 'invocationEnv := map\[string\]string{"GOGC"' "$SOONG_GO"; then
+  echo "[stage] soong_build GOGC=${SOONG_GOGC:-40}"
+else
+  echo "::warning::could not set GOGC for soong_build (soong.go differs)"
+fi
+
 # Put the build in its own cgroup with a soft memory ceiling (memory.high). When
 # soong_build wants more than the ceiling the kernel throttles and swaps out only
 # that cgroup, instead of reclaiming pages from the runner agent and sshd. That

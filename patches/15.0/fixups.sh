@@ -20,3 +20,10 @@ for f in "$HERE"/fixes/*.sh; do
   echo "[fixups] run  $name"
   bash "$f"
 done
+
+# Maintainer name: use the overlay copied from overrides/ (the device tree has none).
+DMK="${SRC:?}/device/xiaomi/blossom/device.mk"
+if [[ -f "$DMK" ]] && ! grep -q 'device/xiaomi/blossom/overlay$' "$DMK"; then
+  printf '\nDEVICE_PACKAGE_OVERLAYS += device/xiaomi/blossom/overlay\n' >> "$DMK"
+  echo "[fixups] added maintainer overlay to device.mk"
+fi

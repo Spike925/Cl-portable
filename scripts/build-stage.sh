@@ -57,6 +57,9 @@ JOBS="${BUILD_JOBS:-$(nproc)}"
 export GOMEMLIMIT="${GOMEMLIMIT:-7GiB}"
 export GOGC="${GOGC:-50}"
 "$REPO_DIR/scripts/mem-guard.sh" start || true
+# Java/Rust run only on this runner: cap how many run at once so it never swaps itself to death.
+python3 -I "$REPO_DIR/scripts/java-limit.py" "$SRC" "${JAVA_JOBS:-4}" &
+JAVA_LIMIT_PID=$!
 
 # soong_build is started with `env -i`, so the GOGC exported above never reaches it.
 # Write it into soong_ui's launch env: collect garbage sooner = less swapping.
@@ -106,6 +109,7 @@ set -e
 rbe_cleanup
 "$REPO_DIR/scripts/progress.sh" stop || true
 "$REPO_DIR/scripts/mem-guard.sh" stop || true
+kill "$JAVA_LIMIT_PID" 2>/dev/null || true
 # Show the memory trace in the job log (the artifact is not readable if the job dies).
 if [[ -f "$ROM_ROOT/diagnostics/mem.log" ]]; then
   echo "[mem] peak/guard summary:"

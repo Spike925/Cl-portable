@@ -6,7 +6,7 @@ stage="${1:?stage is required}"
 node="${2:?node is required}"
 key_artifact="pool-key-stage-$stage"
 
-if ! wait_artifact "$key_artifact" 600; then
+if ! wait_artifact "$key_artifact" 3600; then
   echo "ready=false" >> "$GITHUB_OUTPUT"
   echo "::warning::[pool] coordinator did not publish its SSH key"
   exit 0

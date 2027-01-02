@@ -109,8 +109,13 @@ if [[ "${LIVE_STATUS:-0}" == 1 && -t 1 ]]; then
   script -qefac "$(printf '%q ' timeout -s INT -k 600 "$SECS" build/soong/soong_ui.bash --make-mode "$TARGET" "-j$JOBS" -k)" "$BUILD_LOG"
   rc=$?
 else
-  timeout -s INT -k 600 "$SECS" build/soong/soong_ui.bash --make-mode "$TARGET" -j"$JOBS" -k 2>&1 | tee -a "$BUILD_LOG"
-  rc=${PIPESTATUS[0]}
+  # Write to the log and follow it: with `| tee`, one leftover process holding the
+  # pipe keeps the step open until GitHub kills the job, even after the build ends.
+  timeout -s INT -k 600 "$SECS" build/soong/soong_ui.bash --make-mode "$TARGET" -j"$JOBS" -k >> "$BUILD_LOG" 2>&1 &
+  build_pid=$!
+  tail -n +1 -s 1 -f --pid="$build_pid" "$BUILD_LOG"
+  wait "$build_pid"
+  rc=$?
 fi
 set -e
 rbe_cleanup

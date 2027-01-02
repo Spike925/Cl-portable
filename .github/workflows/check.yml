@@ -41,7 +41,7 @@ on:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    timeout-minutes: 350
     env:
       ROM_ROOT: /home/runner/rom
       ROM_VERSION: "15.0"
@@ -51,6 +51,7 @@ jobs:
       BUILD_TARGET: nothing
       BUILD_FLAVOR: ${{ inputs.variant || 'vanilla' }}
       KEEP_GIT: "0"
+      SOONG_GOGC: "25"   # collect garbage often: Soong needs far more than 16 GB
     steps:
       - uses: actions/checkout@v7
         with:
@@ -99,7 +100,10 @@ jobs:
       - run: bash blossom-ci/scripts/enable-swap.sh 30
       - name: Lunch and run m nothing
         run: |
-          DEADLINE=$(( $(date +%s) + 150 * 60 ))
+          DEADLINE=$(( $(date +%s) + 300 * 60 ))
+          # Show memory use live, so there is a trace even if the runner dies.
+          ( while sleep 300; do tail -n 1 "$ROM_ROOT/diagnostics/mem.log" 2>/dev/null; done ) &
+          trap "kill $! 2>/dev/null" EXIT
           blossom-ci/scripts/build-stage.sh "$DEADLINE" 0 nothing
           S=$(cat "$ROM_ROOT/status" 2>/dev/null || echo failed)
           echo "### Config check: $S" >> "$GITHUB_STEP_SUMMARY"

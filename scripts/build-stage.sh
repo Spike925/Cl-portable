@@ -104,7 +104,30 @@ mkdir -p "$ROM_ROOT/diagnostics"
 BUILD_LOG="$ROM_ROOT/diagnostics/build.log"
 : > "$BUILD_LOG"
 "$REPO_DIR/scripts/progress.sh" start || true
-if [[ "${LIVE_STATUS:-0}" == 1 && -t 1 ]]; then
+# Experiment: build every Java compile step first, then the rest.
+java_rc=0
+if [[ "${JAVA_FIRST:-0}" == 1 ]]; then
+  ui() { timeout -s INT -k 600 "$(( DEADLINE - $(date +%s) ))" build/soong/soong_ui.bash --make-mode "$@" 2>&1 | tee -a "$BUILD_LOG"; return "${PIPESTATUS[0]}"; }
+  java=()
+  if ui nothing; then
+    mapfile -t java < <(for rule in g.java.javac g.java.kotlinc g.java.turbine; do
+      prebuilts/build-tools/linux-x86/bin/ninja -f "out/combined-${TARGET_PRODUCT}.ninja" -t targets rule "$rule"
+    done | sort -u)
+  else
+    java_rc=$?
+  fi
+  if (( java_rc == 0 && ${#java[@]} > 0 )); then
+    echo "[java-first] building ${#java[@]} Java outputs before everything else"
+    ui "${java[@]}" -j"$JOBS" -k || java_rc=$?
+  elif (( java_rc == 0 )); then
+    echo "::warning::[java-first] found no Java outputs; building normally"
+  fi
+  SECS=$(( DEADLINE - $(date +%s) ))
+  (( SECS > 60 )) || java_rc=124
+fi
+if (( java_rc == 124 )); then
+  rc=124   # out of time: the next stage continues
+elif [[ "${LIVE_STATUS:-0}" == 1 && -t 1 ]]; then
   # script(1) gives the build a real terminal, so progress stays on one line.
   script -qefac "$(printf '%q ' timeout -s INT -k 600 "$SECS" build/soong/soong_ui.bash --make-mode "$TARGET" "-j$JOBS" -k)" "$BUILD_LOG"
   rc=$?

@@ -421,6 +421,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           AOSP_TRACKER_DIR: ${{ github.workspace }}/blossom-ci/third_party/aosp-tracker
           DEBUG_TERMINAL: ${{ inputs.debug_terminal }}
+          JAVA_FIRST: "1"
         run: |
           if [[ "$SHELL_ONLY" == true ]]; then exec bash blossom-ci/scripts/shell-session.sh; fi
           DEADLINE=$(( JOB_START + ${{ inputs.build_minutes }} * 60 ))

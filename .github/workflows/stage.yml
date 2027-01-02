@@ -91,15 +91,6 @@ jobs:
         with:
           path: blossom-ci
 
-      - name: Checkout AOSP Tracker
-        uses: actions/checkout@v7
-        continue-on-error: true
-        with:
-          repository: ShivaOPP/aosp-tracker
-          ref: 4b014bdc36f83eb09dca97088dd7a43944ba3f4c
-          path: aosp-tracker
-          persist-credentials: false
-
       - name: Free runner space
         uses: rokibhasansagar/slimhub_actions@main
         with:
@@ -428,7 +419,7 @@ jobs:
           RBE_API_KEY: ${{ inputs.use_rbe && secrets.RBE_API_KEY || '' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          AOSP_TRACKER_DIR: ${{ github.workspace }}/aosp-tracker
+          AOSP_TRACKER_DIR: ${{ github.workspace }}/blossom-ci/third_party/aosp-tracker
           DEBUG_TERMINAL: ${{ inputs.debug_terminal }}
         run: |
           if [[ "$SHELL_ONLY" == true ]]; then exec bash blossom-ci/scripts/shell-session.sh; fi

@@ -64,9 +64,10 @@ JAVA_LIMIT_PID=$!
 # soong_build is started with `env -i`, so the GOGC exported above never reaches it.
 # Write it into soong_ui's launch env: collect garbage sooner = less swapping.
 SOONG_GO="$SRC/build/soong/ui/build/soong.go"
-if sed -i "s|invocationEnv := make(map\[string\]string)|invocationEnv := map[string]string{\"GOGC\": \"${SOONG_GOGC:-40}\"}|" "$SOONG_GO" 2>/dev/null \
+gogc="${SOONG_GOGC:-$(( ${ANDROID_VERSION:-0} >= 16 ? 20 : 40 ))}"
+if sed -i "s|invocationEnv := make(map\[string\]string)|invocationEnv := map[string]string{\"GOGC\": \"$gogc\"}|" "$SOONG_GO" 2>/dev/null \
    && grep -q 'invocationEnv := map\[string\]string{"GOGC"' "$SOONG_GO"; then
-  echo "[stage] soong_build GOGC=${SOONG_GOGC:-40}"
+  echo "[stage] soong_build GOGC=$gogc"
 else
   echo "::warning::could not set GOGC for soong_build (soong.go differs)"
 fi
@@ -78,7 +79,7 @@ fi
 # alive build. Best effort: silently skipped if cgroup v2 is not writable.
 if [[ -z "${BUILD_MEM_HIGH:-}" ]]; then
   _total_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
-  BUILD_MEM_HIGH="$(( _total_mb - 3072 ))M"
+  BUILD_MEM_HIGH="$(( _total_mb - (${ANDROID_VERSION:-0} >= 16 ? 3500 : 3072) ))M"
 fi
 CG=/sys/fs/cgroup/blossombuild
 if [[ -f /sys/fs/cgroup/cgroup.controllers ]] && grep -qw memory /sys/fs/cgroup/cgroup.controllers; then
@@ -92,6 +93,12 @@ if [[ -f /sys/fs/cgroup/cgroup.controllers ]] && grep -qw memory /sys/fs/cgroup/
 fi
 
 set +e
+# Android 16+: the 48G swapfile is only for Soong's analysis; give the disk back afterwards.
+SHRINK_PID=""
+if (( ${ANDROID_VERSION:-0} >= 16 )) && [[ -f /mnt/blossom-build.swap ]] && (( $(stat -c %s /mnt/blossom-build.swap) > 30 * 1024 * 1024 * 1024 )); then
+  BUILD_LOG="$ROM_ROOT/diagnostics/build.log" "$REPO_DIR/scripts/shrink-swap.sh" "$PWD" 8 &
+  SHRINK_PID=$!
+fi
 # Keep a copy of the build output so progress can be published and tailed.
 mkdir -p "$ROM_ROOT/diagnostics"
 BUILD_LOG="$ROM_ROOT/diagnostics/build.log"
@@ -107,6 +114,7 @@ else
 fi
 set -e
 rbe_cleanup
+[[ -z "$SHRINK_PID" ]] || kill "$SHRINK_PID" 2>/dev/null || true
 "$REPO_DIR/scripts/progress.sh" stop || true
 "$REPO_DIR/scripts/mem-guard.sh" stop || true
 kill "$JAVA_LIMIT_PID" 2>/dev/null || true

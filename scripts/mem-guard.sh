@@ -32,7 +32,11 @@ run() {
     echo "$(date +%T) avail=${avail}MB swapfree=${swapfree}MB psi_full=${psi} top=${top}" >> "$LOG"
 
     if (( psi >= PSI_LIMIT )); then strikes=$((strikes + 1)); else strikes=0; fi
-    if (( strikes >= PSI_STRIKES )) || { (( avail < MIN_AVAIL_MB )) && (( swapfree < 1024 )); }; then
+    # Android 16+ analysis reads its swapped-out heap back at the end: be patient while the big swap exists.
+    local min_avail=$MIN_AVAIL_MB min_swap=1024 total
+    total=$(awk '/SwapTotal/ {print int($2/1024)}' /proc/meminfo)
+    if (( ${ANDROID_VERSION:-0} >= 16 && total > 50000 )); then min_avail=100 min_swap=300; fi
+    if (( strikes >= PSI_STRIKES )) || { (( avail < min_avail )) && (( swapfree < min_swap )); }; then
       # Biggest process that is not the runner agent or basic system plumbing.
       local line pid rss comm
       line=$(ps -eo pid,rss,comm --sort=-rss \

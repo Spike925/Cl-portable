@@ -40,6 +40,7 @@ if [[ -z "$android" ]]; then
 fi
 TRIM="${TRIM:-$(( android >= 16 ? 1 : 0 ))}"
 echo "[prune] Android ${android}: trim=${TRIM}"
+[[ -z "${GITHUB_ENV:-}" ]] || echo "ANDROID_VERSION=$android" >> "$GITHUB_ENV"
 if [[ "$TRIM" == 1 ]]; then
   mkdir -p "$ROM_ROOT/diagnostics"
   python3 "$REPO_DIR/scripts/trim.py" "$SRC" "$REPO_DIR/manifests/$ROM_VERSION/trim.list" \

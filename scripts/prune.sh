@@ -31,8 +31,16 @@ df -h "$ROM_ROOT"
 sudo btrfs filesystem usage -T "$ROM_ROOT" 2>/dev/null | head -8 || true
 
 # Drop source directories blossom does not need, but only the ones that nothing
-# else in the tree references (see scripts/trim.py). Off by default; set TRIM=1 to use it.
-if [[ "${TRIM:-0}" == 1 ]]; then
+# else in the tree references (see scripts/trim.py). On for Android 16 and newer; TRIM=0 or 1 overrides.
+# The Android version comes from the ROM manifest (android-NN.0.0_rX), else the branch name.
+android="$(grep -rhoE 'android-[0-9]+\.[0-9]' .repo/manifests --include='*.xml' 2>/dev/null \
+  | grep -oE '[0-9]+\.' | tr -d . | sort -n | tail -n1 || true)"
+if [[ -z "$android" ]]; then
+  case "$ROM_BRANCH" in lineage-23*|lineage-24*|16*|17*) android=16 ;; *) android=0 ;; esac
+fi
+TRIM="${TRIM:-$(( android >= 16 ? 1 : 0 ))}"
+echo "[prune] Android ${android}: trim=${TRIM}"
+if [[ "$TRIM" == 1 ]]; then
   mkdir -p "$ROM_ROOT/diagnostics"
   python3 "$REPO_DIR/scripts/trim.py" "$SRC" "$REPO_DIR/manifests/$ROM_VERSION/trim.list" \
     --apply --report "$ROM_ROOT/diagnostics/trim-report.txt"
